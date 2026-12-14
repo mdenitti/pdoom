@@ -10,6 +10,15 @@ $appRoot = is_dir('/data/sites/web/hellocodebe/pdoom-app/php')
 require_once $appRoot . '/php/router.php';
 
 $config = pdoom_load_config($appRoot);
+$rawDocRoot = (string) ($_SERVER['DOCUMENT_ROOT'] ?? '');
+$docRoot = $rawDocRoot !== '' ? (realpath($rawDocRoot) ?: $rawDocRoot) : '';
+$docRoot = rtrim(str_replace('\\', '/', $docRoot), '/');
+$curDir = rtrim(str_replace('\\', '/', (realpath(__DIR__) ?: __DIR__)), '/');
+if ($docRoot !== '' && $curDir === $docRoot) {
+    $config['basePath'] = '';
+} elseif ($docRoot !== '' && str_starts_with($curDir, $docRoot . '/')) {
+    $config['basePath'] = substr($curDir, strlen($docRoot));
+}
 $rawUri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
 $pathOnly = (string) (parse_url($rawUri, PHP_URL_PATH) ?? '/');
 $base = $config['basePath'];

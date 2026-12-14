@@ -740,7 +740,7 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
                 . number_format($state['votes']['ja_pct'], 1, '.', '') . '% JA vs '
                 . number_format($state['votes']['nee_pct'], 1, '.', '') . "% NEE ({$state['votes']['total']} stemmen). Initiatief van cursisten Full stack & AI automation developer · SyntraPXL.";
 
-            $host = $_SERVER['HTTP_HOST'] ?? 'assurio.be';
+            $host = $_SERVER['HTTP_HOST'] ?? 'p-doom.be';
             $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
             $baseUrl = $proto . '://' . $host . $config['basePath'];
             $targetPath = $config['basePath'] . '/stem/' . rawurlencode((string) $state['group']['slug']);

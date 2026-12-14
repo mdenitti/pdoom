@@ -327,7 +327,7 @@ test("runAndPersistPipeline supports OpenRouter 3-run classification with cost t
     assert.equal(res.events_created, 1);
     assert.equal(seenCalls.length, 3);
     assert.equal(seenCalls[0].url, "https://openrouter.ai/api/v1/chat/completions");
-    assert.equal(seenCalls[0].headers["HTTP-Referer"], "https://assurio.be/pdoom");
+    assert.equal(seenCalls[0].headers["HTTP-Referer"], "https://p-doom.be");
     assert.equal(seenCalls[0].headers["X-Title"], "p-doom.be (SyntraPXL)");
     assert.ok(Math.abs(res.total_cost_usd - 0.0015) < 1e-9);
   } finally {

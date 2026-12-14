@@ -66,7 +66,7 @@ function pdoom_http_get(string $url, int $timeoutSec = 7): ?string
         CURLOPT_MAXREDIRS => 4,
         CURLOPT_TIMEOUT => $timeoutSec,
         CURLOPT_CONNECTTIMEOUT => 4,
-        CURLOPT_USERAGENT => 'pdoom-be-bot/1.0 (+https://assurio.be/pdoom)',
+        CURLOPT_USERAGENT => 'pdoom-be-bot/1.0 (+https://p-doom.be)',
     ]);
     $res = curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -392,7 +392,7 @@ function pdoom_run_llm_three_runs(array $config, array $articles, string $theme,
                 'url' => 'https://openrouter.ai/api/v1/chat/completions',
                 'headers' => [
                     'Authorization: Bearer ' . $config['openrouterApiKey'],
-                    'HTTP-Referer: https://assurio.be/pdoom',
+                    'HTTP-Referer: https://p-doom.be',
                     'X-Title: p-doom.be (SyntraPXL)',
                 ],
                 'payload' => $payload,

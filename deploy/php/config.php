@@ -54,7 +54,7 @@ function pdoom_load_config(?string $appRoot = null): array
 {
     $root = $appRoot ?? dirname(__DIR__);
     $dotenv = pdoom_load_dotenv($root . '/.env');
-    $basePath = rtrim(pdoom_env($dotenv, 'BASE_PATH', '/pdoom'), '/');
+    $basePath = rtrim(pdoom_env($dotenv, 'BASE_PATH', ''), '/');
 
     return [
         'appRoot' => $root,

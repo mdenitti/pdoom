@@ -3,13 +3,16 @@ DirectoryIndex index.php index.html
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteBase /pdoom/
+    RewriteBase /
 
     # Geef custom headers en Authorization door aan PHP (CGI/FastCGI)
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
     RewriteCond %{HTTP:X-Pdoom-Voter-Hash} .
     RewriteRule .* - [E=HTTP_X_PDOOM_VOTER_HASH:%{HTTP:X-Pdoom-Voter-Hash}]
+
+    # Laat Let's Encrypt / ACME-validatie rechtstreeks door
+    RewriteRule ^\.well-known/ - [L]
 
     # API en Open Graph deelroutes altijd door PHP laten verwerken
     RewriteRule ^api/ index.php [L,QSA]

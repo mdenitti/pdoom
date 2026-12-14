@@ -877,7 +877,7 @@ export async function runLiveLlmThreeRuns(cluster, options = {}) {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
-          "HTTP-Referer": "https://assurio.be/pdoom",
+          "HTTP-Referer": "https://p-doom.be",
           "X-Title": "p-doom.be (SyntraPXL)"
         },
         body: JSON.stringify(body)
