@@ -11,6 +11,7 @@ import { renderStemPage } from "./pages/stem.js";
 import { renderKlasbordPage } from "./pages/klasbord.js";
 import { renderEventDetailPage } from "./pages/event-detail.js";
 import { renderAdminPage } from "./pages/admin.js";
+import { initAnalytics, onRouteChange } from "./analytics.js";
 
 const rootEl = document.getElementById("app");
 const appState = {
@@ -37,6 +38,7 @@ const shell = renderAppShell(rootEl, {
 router = createRouter({
   onRoute: async (match, query) => {
     updateShellNav(match.name);
+    onRouteChange();
 
     const ctx = {
       navigate: (path, opts) => router.navigate(path, opts),
@@ -81,4 +83,5 @@ router = createRouter({
   }
 });
 
+initAnalytics();
 router.start();
