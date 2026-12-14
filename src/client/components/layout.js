@@ -260,7 +260,7 @@ export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
       <div class="footer-disclaimer">
         <div class="wrap footer-disclaimer-inner">
           <span>p-doom.be · Geen orakel, maar een openbaar controleerbare risico-indicator rond een gekalibreerde baseline.</span>
-          <span>SyntraPXL · Full stack &amp; AI automation developer</span>
+          <span>SyntraPXL · Full stack &amp; AI automation developer · <a href="#" data-cookie-settings style="color:inherit; text-decoration:underline;">Cookie-instellingen</a></span>
         </div>
       </div>
     </footer>

@@ -9,6 +9,7 @@ import {
   rotateVoterToken
 } from "../api.js";
 import { escapeHtml, showToast } from "../components/layout.js";
+import { track } from "../analytics.js";
 import { buildSharePayload, renderShareBoxHtml, bindShareBoxEvents } from "../components/share-studio.js";
 
 function fmtPct(v) {
@@ -233,6 +234,13 @@ export async function renderStemPage(mainEl, { params, navigate, appState }) {
         ? "Stem aangepast binnen het 10-minuten venster!"
         : `Bedankt! Jouw stem (${choice.toUpperCase()}) verschoof p(doom) met ${Number(diffDoom) >= 0 ? "+" : ""}${diffDoom} pt en T50 met ${Number(diffT50) >= 0 ? "+" : ""}${diffT50}j.`;
       appState.activeMode = "bayes";
+      track("vote_cast", {
+        vote: choice,
+        vote_group: groupSlug,
+        survival_scenario: survivalScenario || "",
+        top_theme: topThemeId || "",
+        edited: Boolean(res.edited)
+      });
       if (bc) {
         try { bc.postMessage({ type: "VOTE_UPDATED", groupSlug }); } catch {}
       }

@@ -3008,3 +3008,44 @@ th {
     padding: 18px 16px;
   }
 }
+
+/* Cookietoestemming (Google Analytics) */
+.consent-banner {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 130;
+  max-width: 420px;
+  background: var(--color-basic-1);
+  color: var(--color-basic-3);
+  border: 1px solid var(--color-basic-6);
+  border-radius: 8px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-shade2);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.consent-banner.hidden {
+  display: none;
+}
+
+.consent-text {
+  margin: 0 0 12px;
+}
+
+.consent-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .consent-banner {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: none;
+  }
+}
