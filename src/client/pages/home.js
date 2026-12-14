@@ -7,14 +7,21 @@ import { renderCompassCard } from "../components/compass-svg.js";
 import { buildSharePayload, renderShareBoxHtml, bindShareBoxEvents } from "../components/share-studio.js";
 import { mountMotorkapTeaser } from "../three/motorkap-teaser.js";
 
-const KURZGESAGT_VIDEOS = {
+const FEATURED_VIDEOS = {
   ujkD4SxPKOI: {
+    channel: "Kurzgesagt - In a Nutshell",
     title: "AI Just Crossed the Terrifying Line - Now What?",
     desc: "autonome agents, reward hacking en veiligheidsgrenzen"
   },
   fa8k8IQ1_X0: {
+    channel: "Kurzgesagt - In a Nutshell",
     title: "A.I. - Humanity's Final Invention?",
     desc: "superintelligentie, intelligence explosion en het controleprobleem"
+  },
+  v2chPhLdPZY: {
+    channel: "Orange Scarf",
+    title: "A Realistic AI Disaster, and How We Could Stop It",
+    desc: "realistisch AI-rampscenario en hoe we het kunnen voorkomen"
   }
 };
 
@@ -91,14 +98,15 @@ export async function renderHomePage(mainEl, { navigate, appState, query }) {
 
     <div class="section-block">
       <div class="section-eyebrow">Achtergrond &amp; Duiding</div>
-      <h2 class="section-h2">Kurzgesagt &amp; AI-2027</h2>
+      <h2 class="section-h2">Uitlegvideo's &amp; AI-2027</h2>
       <div class="media-grid">
         <div class="white-card" style="border-radius:32px; padding:26px 28px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-            <strong style="font-size:15px;">Kurzgesagt - In a Nutshell</strong>
+            <strong id="videoChannelLabel" style="font-size:15px;">${escapeHtml(FEATURED_VIDEOS.ujkD4SxPKOI.channel)}</strong>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button class="chip-btn active" data-video="ujkD4SxPKOI" type="button">1. Terrifying Line (2026)</button>
               <button class="chip-btn" data-video="fa8k8IQ1_X0" type="button">2. Final Invention</button>
+              <button class="chip-btn" data-video="v2chPhLdPZY" type="button">3. Realistic AI Disaster</button>
             </div>
           </div>
           <div class="video-frame-wrap">
@@ -113,7 +121,7 @@ export async function renderHomePage(mainEl, { navigate, appState, query }) {
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
             <span id="videoCaption" style="font-size:13px; color:var(--color-basic-5);">
-              <strong>${escapeHtml(KURZGESAGT_VIDEOS.ujkD4SxPKOI.title)}</strong> (${escapeHtml(KURZGESAGT_VIDEOS.ujkD4SxPKOI.desc)})
+              <strong>${escapeHtml(FEATURED_VIDEOS.ujkD4SxPKOI.title)}</strong> (${escapeHtml(FEATURED_VIDEOS.ujkD4SxPKOI.desc)})
             </span>
             <a id="videoFallbackLink" class="btn-pill-outline" href="https://www.youtube.com/watch?v=ujkD4SxPKOI" target="_blank" rel="noopener noreferrer">
               Open op YouTube &#8599;
@@ -636,14 +644,19 @@ export async function renderHomePage(mainEl, { navigate, appState, query }) {
   mainEl.querySelectorAll("[data-video]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.getAttribute("data-video");
-      const meta = KURZGESAGT_VIDEOS[id];
+      const meta = FEATURED_VIDEOS[id];
       if (!meta || id === activeVideoId) return;
       activeVideoId = id;
       mainEl.querySelectorAll("[data-video]").forEach((b) => b.classList.toggle("active", b === btn));
       const frame = document.getElementById("kurzgesagtFrame");
+      const channelEl = document.getElementById("videoChannelLabel");
       const cap = document.getElementById("videoCaption");
       const link = document.getElementById("videoFallbackLink");
-      if (frame) frame.src = `https://www.youtube-nocookie.com/embed/${id}`;
+      if (channelEl) channelEl.textContent = meta.channel;
+      if (frame) {
+        frame.src = `https://www.youtube-nocookie.com/embed/${id}`;
+        frame.title = `${meta.channel}: ${meta.title}`;
+      }
       if (cap) cap.innerHTML = `<strong>${escapeHtml(meta.title)}</strong> (${escapeHtml(meta.desc)})`;
       if (link) link.href = `https://www.youtube.com/watch?v=${id}`;
     });
