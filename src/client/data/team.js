@@ -208,7 +208,7 @@ export const TEAM_MEMBERS = [
     role: "Cursist",
     track: "Full stack & AI automation developer · SyntraPXL",
     accent: "#009B48",
-    linkedinUrl: "https://www.linkedin.com/search/results/people/?keywords=Wesley%20Bogaerts",
+    linkedinUrl: "https://www.linkedin.com/in/wesley-bogaerts/",
     focus: "Full-stack development & interactieve webapps",
     bio: "Cursist Full stack & AI automation developer bij SyntraPXL. Werkt graag aan complete weboplossingen van databanklaag tot interactieve gebruikersinterface.",
     contributions: [
