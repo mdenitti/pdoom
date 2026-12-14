@@ -99,15 +99,15 @@ export const TEAM_MEMBERS = [
     initials: "MH",
     role: "Cursist",
     track: "Full stack & AI automation developer · SyntraPXL",
-    accent: "#4E5460",
+    accent: "#FBBA00",
     linkedinUrl: "https://www.linkedin.com/search/results/people/?keywords=Maarten%20Hoebeke",
-    focus: "Full-stack engineering & automatiseringspipelines",
+    focus: "Full-stack engineering, datamodellering, API-integraties & automatiseringspipelines",
     bio: "Cursist Full stack & AI automation developer bij SyntraPXL. Geboeid door schaalbare backend-logica, geautomatiseerde dataverwerking en het koppelen van AI-modellen aan echte webapps.",
     contributions: [
-      "Onderzoek en sparring rond datamodellering en robuuste API-koppelingen.",
-      "Meegewerkt aan het testen en verfijnen van het gezamenlijke platform."
+      "Dacht mee over datamodellen en robuuste API-koppelingen voor het platform.",
+      "Testte en verfijnde het platform met aandacht voor betrouwbaarheid en samenhang."
     ],
-    skills: ["Node.js", "PHP", "Databases", "Automation", "API Design"],
+    skills: ["Node.js", "PHP", "SQL", "Databases", "Automation", "API Design"],
     highlightRoute: "/motorkap",
     highlightRouteLabel: "Piep onder de 3D Motorkap"
   },
