@@ -118,7 +118,7 @@ export const TEAM_MEMBERS = [
     role: "Cursist",
     track: "Full stack & AI automation developer · SyntraPXL",
     accent: "#f94bdc",
-    linkedinUrl: "www.linkedin.com/in/naomi-moschonas-96b494371",
+    linkedinUrl: "https://www.linkedin.com/in/naomi-moschonas-96b494371",
     focus: "Frontend-architectuur & publieksinteractie",
     bio: "Cursiste in het SyntraPXL-traject Full stack & AI automation developer. Bouwt aan responsieve webervaringen waarin publieke participatie en duidelijke feedback centraal staan.",
     contributions: [
