@@ -45,15 +45,15 @@ export const TEAM_MEMBERS = [
     role: "Cursist",
     track: "Full stack & AI automation developer · SyntraPXL",
     accent: "#FF3521",
-    linkedinUrl: "https://www.linkedin.com/search/results/people/?keywords=Jeroen%20Pauwels",
-    focus: "Thema 3: Voting Engine, QR-Klasbord & 'I Voted' Share Studio",
-    bio: "Cursist Full stack & AI automation developer bij SyntraPXL en hoofdarchitect van Thema 3 (Voice of the Peeps). Implementeerde de Bayesiaanse publieksstemming, het live QR-klasbord en de 1200x630 deelkaart.",
+    linkedinUrl: "https://www.linkedin.com/in/jeroen-pauwels/",
+    focus: "AI-automatisering, softwarearchitectuur & interactieve data-applicaties",
+    bio: "Cursist Full stack & AI automation developer bij SyntraPXL, met interesse in AI-automatisering en softwarearchitectuur. Ontwikkelde voor Voice of the Peeps (Thema 3) een interactieve stemmodule die publieksstemmen vertaalt naar statistische risicoschattingen, met een live klasbord en deelbare stemkaart.",
     contributions: [
       "Beta-Binomial + conditionele Dirichlet Bayes-update (N0 = 50) met exacte 90% Beta-geloofwaardigheidsintervallen.",
       "Offline ISO-18004 QR-generator, downloadbare 1200x1600 QR-poster en realtime Klasbord (/stem/:groep/live).",
       "Schoolvriendelijke anti-spam (10-minuten wijzigingsvenster, honeypot, /24 burstlimiet) en 'I Voted' 1200x630 PNG Share Studio."
     ],
-    skills: ["Bayes & Statistiek", "JavaScript", "Canvas / PNG", "ISO-18004 QR", "Anti-spam"],
+    skills: ["JavaScript", "AI Automation", "Bayes & Statistiek", "Canvas / PNG", "ISO-18004 QR", "Anti-spam", "Git & Testing"],
     highlightRoute: "/stem/syntrapxl-fullstack/live",
     highlightRouteLabel: "Open het live Klasbord"
   },
