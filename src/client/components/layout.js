@@ -146,6 +146,7 @@ export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
           <a class="nav-btn" href="${withBase("/verloop")}" data-link data-nav-key="verloop">Verloop</a>
           <a class="nav-btn" href="${withBase("/methode")}" data-link data-nav-key="methode">Methode</a>
           <a class="nav-btn" href="${withBase("/faq")}" data-link data-nav-key="faq">FAQ</a>
+          <a class="nav-btn" href="${withBase("/team")}" data-link data-nav-key="team">Team</a>
           <a class="btn-pill" href="${withBase("/stem")}" data-link data-nav-key="stem">Stem QR</a>
         </nav>
       </div>
