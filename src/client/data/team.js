@@ -81,8 +81,8 @@ export const TEAM_MEMBERS = [
     initials: "LS",
     role: "Cursist",
     track: "Full stack & AI automation developer · SyntraPXL",
-    accent: "#009B48",
-    linkedinUrl: "https://www.linkedin.com/search/results/people/?keywords=Lily%20Stockmans",
+    accent: "#275620",
+    linkedinUrl: "www.linkedin.com/in/lilystockmans",
     focus: "UI/UX-vormgeving & educatieve storytelling",
     bio: "Cursiste in de opleiding Full stack & AI automation developer aan SyntraPXL. Legt de focus op heldere visuele communicatie, huisstijlconsistentie en toegankelijke uitleg rond AI-risico's.",
     contributions: [
