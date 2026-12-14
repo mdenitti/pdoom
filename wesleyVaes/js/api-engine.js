@@ -53,6 +53,36 @@
 
   var MAX_ARTICLES_PER_BATCH = 60;
 
+  // Live-ingest haalt tot 25 artikels per bron op (4 bronnen = 100). Begrens dat tot de
+  // classify-limiet, om beurten per bron zodat een drukke bron de andere niet wegdrukt.
+  // Per bron blijven de eerste artikels behouden, in de volgorde waarin de bron ze aanlevert.
+  function capArticlesPerSource(articles, max) {
+    if (articles.length <= max) return articles;
+    var order = [];
+    var bySource = {};
+    for (var i = 0; i < articles.length; i += 1) {
+      var key = articles[i].live_source || "_";
+      if (!bySource[key]) {
+        bySource[key] = [];
+        order.push(key);
+      }
+      bySource[key].push(articles[i]);
+    }
+    var picked = [];
+    for (var round = 0; picked.length < max; round += 1) {
+      var added = false;
+      for (var s = 0; s < order.length && picked.length < max; s += 1) {
+        var item = bySource[order[s]][round];
+        if (item) {
+          picked.push(item);
+          added = true;
+        }
+      }
+      if (!added) break;
+    }
+    return picked;
+  }
+
   // ---------- In-Memory API Engine Factory ----------
 
   // Creates an isolated in-memory API engine backed by PdoomSeedData, PdoomCox, and PdoomPipeline.
@@ -329,10 +359,13 @@
         timeoutMs: opts.timeoutMs
       });
 
+      var fetchedArticles = Array.isArray(fetched.articles) ? fetched.articles : [];
+      var batch = capArticlesPerSource(fetchedArticles, MAX_ARTICLES_PER_BATCH);
+
       var classificationResult;
-      if (Array.isArray(fetched.articles) && fetched.articles.length > 0) {
+      if (batch.length > 0) {
         classificationResult = await classifyArticles({
-          articles: fetched.articles,
+          articles: batch,
           mode: opts.mode || "auto",
           provider: opts.provider,
           apiKey: opts.apiKey,
@@ -360,7 +393,9 @@
 
       return Object.assign({}, classificationResult, {
         live_fetch: {
-          fetched_articles: Array.isArray(fetched.articles) ? fetched.articles.length : 0,
+          fetched_articles: fetchedArticles.length,
+          classified_articles: batch.length,
+          truncated: batch.length < fetchedArticles.length,
           query_used: fetched.query_used,
           fetched_at: fetched.fetched_at,
           source_statuses: fetched.source_statuses,

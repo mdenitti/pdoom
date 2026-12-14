@@ -87,17 +87,17 @@
     }
   }
 
+  // Telt een getal op van `from` naar `to`. Loopt op de pauzeerbare demoklok (zie later()),
+  // zodat de pauzeknop ook deze animatie bevriest.
   function rollNumber(el, from, to, ms, fmt) {
     if (reduceMotion || ms <= 0) { el.textContent = fmt(to); return; }
-    var start = null;
-    function frame(ts) {
-      if (start === null) start = ts;
-      var t = Math.min(1, (ts - start) / ms);
+    var start = demoClock.now;
+    tweens.push(function (now) {
+      var t = Math.min(1, (now - start) / ms);
       var e = 1 - Math.pow(1 - t, 3);
       el.textContent = fmt(from + (to - from) * e);
-      if (t < 1) requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
+      return t < 1;
+    });
   }
 
   // ---------- 1. Hero: de klok ----------
@@ -373,9 +373,23 @@
     });
   }
 
+  // Pauzeerbare demoklok. demoClock.now is de verstreken tijd van de huidige stap en loopt
+  // alleen wanneer de demo speelt en in beeld is. later() en rollNumber() hangen aan deze
+  // klok in plaats van aan setTimeout en requestAnimationFrame, zodat Pauze alles bevriest.
+  var demoClock = { now: 0 };
   var timers = [];
-  function later(fn, ms) { timers.push(setTimeout(fn, reduceMotion ? 0 : ms)); }
-  function clearLater() { timers.forEach(clearTimeout); timers = []; }
+  var tweens = [];
+  function later(fn, ms) { timers.push({ at: demoClock.now + (reduceMotion ? 0 : ms), fn: fn }); }
+  function clearLater() { timers = []; tweens = []; }
+  function tickDemo() {
+    // Een callback kan zelf nieuwe later()-aanroepen doen; die worden in dezelfde lus meegenomen.
+    var due;
+    while ((due = timers.filter(function (x) { return x.at <= demoClock.now; })).length) {
+      timers = timers.filter(function (x) { return x.at > demoClock.now; });
+      due.sort(function (a, b) { return a.at - b.at; }).forEach(function (x) { x.fn(); });
+    }
+    tweens = tweens.filter(function (tw) { return tw(demoClock.now); });
+  }
 
   function stageHead(title, sub, counterHtml) {
     return (
@@ -554,6 +568,7 @@
       clearLater();
       state.idx = i;
       state.elapsed = 0;
+      demoClock.now = 0;
       state.ended = false;
       stepsEl.querySelectorAll(".engine-step").forEach(function (el, j) {
         el.classList.toggle("is-active", j === i);
@@ -570,15 +585,19 @@
       // Stap 1 tot 3 delen kaartjes (FLIP); bij terugspringen of overslaan beginnen we leeg.
       if (i === 0 || i > 2) stage.innerHTML = "";
       RENDER[i](stage);
+      tickDemo(); // voert later(fn, 0) meteen uit, o.a. bij prefers-reduced-motion
       syncPlayBtn();
     }
 
     function frame(ts) {
       if (state.last === null) state.last = ts;
-      var dt = ts - state.last;
+      // Begrensd: na een verborgen tabblad springt de demo niet in een klap naar het einde.
+      var dt = Math.min(250, ts - state.last);
       state.last = ts;
       if (state.playing && state.inView && !state.ended) {
         state.elapsed += dt;
+        demoClock.now = state.elapsed;
+        tickDemo();
         var step = STEPS[state.idx];
         var p = Math.min(1, state.elapsed / step.ms);
         var bar = stepsEl.querySelectorAll(".engine-progress")[state.idx];

@@ -13,8 +13,11 @@
   --muted: #5b616d;
   --muted-dark: #a3a9b4;
 
+  /* --red is decoratief (stippen, balken, randen) en voor rode tekst op donker (#121418: 5,1:1).
+     Waar tekst op rood staat of rood als tekst op wit staat: --red-strong (wit erop: 5,4:1). */
   --red: #ff3521;
-  --red-hover: #ff6253;
+  --red-strong: #cf2414;
+  --red-strong-hover: #b81c0c;
   --crimson: #920000;
   --green: #009b48;
   --amber: #fbba00;
@@ -66,11 +69,11 @@ button { font: inherit; cursor: pointer; }
 .btn:hover { transform: translateY(-1px); }
 .btn-sm { padding: 8px 18px; font-size: 15px; }
 .btn-lg { padding: 16px 30px; font-size: 19px; }
-.btn-red { background: var(--red); color: #fff; }
-.btn-red:hover { background: var(--red-hover); }
+.btn-red { background: var(--red-strong); color: #fff; }
+.btn-red:hover { background: var(--red-strong-hover); }
 .btn-ghost { border-color: var(--line-dark); color: #fff; }
 .btn-ghost:hover { border-color: #fff; }
-.btn-white { background: #fff; color: var(--red); }
+.btn-white { background: #fff; color: var(--red-strong); }
 .btn-outline-light { border-color: rgba(255,255,255,.6); color: #fff; }
 .btn-outline-light:hover { border-color: #fff; }
 .btn-dark { background: var(--ink); color: #fff; }
@@ -147,10 +150,10 @@ button { font: inherit; cursor: pointer; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 48px; }
 
 /* ---------- Stem ---------- */
-.vote { background: var(--red); color: #fff; padding: 112px 0; }
+.vote { background: var(--red-strong); color: #fff; padding: 112px 0; }
 .vote-inner { text-align: center; }
 .kicker { font-weight: 900; font-size: 14px; letter-spacing: 1.5px; text-transform: uppercase; margin: 0 0 14px; color: var(--muted); }
-.kicker-light { color: rgba(255,255,255,.85); }
+.kicker-light { color: #fff; }
 .kicker-red { color: var(--red); }
 .vote-q {
   font-family: var(--display); font-weight: 800;
@@ -164,7 +167,7 @@ button { font: inherit; cursor: pointer; }
   transition: transform .15s ease, box-shadow .15s ease;
 }
 .vote-btn:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 18px 40px rgba(0,0,0,.22); }
-.vote-ja { background: #fff; color: var(--red); }
+.vote-ja { background: #fff; color: var(--red-strong); }
 .vote-nee { background: var(--ink); color: #fff; border-color: var(--ink); }
 
 .vote-result { max-width: 760px; margin: 0 auto; animation: rise .6s cubic-bezier(.2,.8,.2,1); }

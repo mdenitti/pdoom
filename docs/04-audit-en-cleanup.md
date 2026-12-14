@@ -114,7 +114,9 @@ Mijn advies: begin met 1 en 2. Daarmee wordt de animatie geen losse demo meer, m
 ## 5. Hoe draaien
 
 ```bash
-npm test                 # beide testsuites
-npm run serve:static     # open http://localhost:8080/massimoDeNittis/
-npm run serve            # volledige app met API op http://127.0.0.1:3030
+npm run test:students    # testsuites van de studentmappen
+npm run serve:static     # open http://127.0.0.1:8080/massimoDeNittis/ (enkel lokaal, enkel publieke bestanden)
+npm run serve:wesley     # Wesley's app met API op http://127.0.0.1:3030 (keys in wesleyVaes/.env)
 ```
+
+Gebruik geen `python3 -m http.server` in de root: die serveert de hele checkout, ook `wesleyVaes/.env`, op alle netwerkinterfaces.

@@ -11,6 +11,7 @@
     "test": "node --test tests/*.test.js",
     "test:students": "node jeroen/test-engine.js && node --test wesleyVaes/tests/pipeline-api.test.js",
     "serve:wesley": "node wesleyVaes/server.js",
+    "serve:static": "node scripts/serve-static.js",
     "seed": "node src/server/db/seeder.js",
     "ingest": "node src/server/pipeline/cli-ingest.js"
   },

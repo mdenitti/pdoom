@@ -122,27 +122,40 @@ function withSecurityHeaders(headers) {
   return Object.assign({}, SECURITY_HEADERS, headers || {});
 }
 
-// Geeft de toegestane origin terug, of null wanneer de aanvraag cross-site is en niet op de lijst staat.
-function resolveCorsOrigin(req) {
-  var origin = req && req.headers ? req.headers.origin : undefined;
+// Geeft terug:
+//   - de origin zelf wanneer die expliciet op de allowlist staat (CORS-header nodig)
+//   - "" wanneer er geen Origin is of de Origin gelijk is aan de eigen host (geen CORS nodig)
+//   - null wanneer de Origin vreemd is en niet op de lijst staat (weigeren)
+function resolveCorsOrigin(req, allowedOrigins) {
+  var headers = (req && req.headers) || {};
+  var origin = headers.origin;
   if (!origin) return "";
-  if (ALLOWED_ORIGINS.indexOf(origin) !== -1) return origin;
-  var host = req.headers.host || "";
+  if (allowedOrigins.indexOf(origin) !== -1) return origin;
+  var host = headers.host || "";
   if (origin === "http://" + host || origin === "https://" + host) return "";
   return null;
 }
 
 // Blokkeert cross-site aanroepen van de API. Zonder deze check kan elke website die een
 // bezoeker opent via <img src> of fetch() de LLM-endpoints aanroepen op kosten van de server-key.
-function isCrossSiteBlocked(req) {
-  if (resolveCorsOrigin(req) === null) return true;
-  var site = req.headers["sec-fetch-site"];
-  if (site === "cross-site" && ALLOWED_ORIGINS.length === 0) return true;
+//
+// Een <img src="https://p-doom.be/api/events?live=1"> stuurt geen Origin mee, enkel
+// Sec-Fetch-Site. Een cross-site of same-site aanvraag (bv. een subdomein) mag daarom alleen
+// door wanneer ze zelf een Origin meestuurt die expliciet op ALLOWED_ORIGINS staat.
+// Requests zonder Sec-Fetch-Site (curl, tests, server-naar-server) blijven toegelaten.
+function isCrossSiteBlocked(req, allowedOrigins) {
+  var list = allowedOrigins || ALLOWED_ORIGINS;
+  if (resolveCorsOrigin(req, list) === null) return true;
+  var site = String(req.headers["sec-fetch-site"] || "").toLowerCase();
+  if (site === "cross-site" || site === "same-site") {
+    var origin = req.headers.origin;
+    return !(origin && list.indexOf(origin) !== -1);
+  }
   return false;
 }
 
-function corsHeaders(req) {
-  var allowed = resolveCorsOrigin(req);
+function corsHeaders(req, allowedOrigins) {
+  var allowed = resolveCorsOrigin(req, allowedOrigins || ALLOWED_ORIGINS);
   if (!allowed) return {};
   return {
     "Access-Control-Allow-Origin": allowed,
@@ -315,6 +328,7 @@ function createServer(options) {
   var staticRoot = path.resolve(opts.staticRoot || __dirname);
   var fetchImpl = typeof opts.fetchImpl === "function" ? opts.fetchImpl : undefined;
   var engine = opts.engine;
+  var allowedOrigins = Array.isArray(opts.allowedOrigins) ? opts.allowedOrigins : ALLOWED_ORIGINS;
 
   if (!engine) {
     var apiEngineMod = require("./js/api-engine.js");
@@ -334,18 +348,18 @@ function createServer(options) {
     var pathname = urlObj.pathname;
 
     if (pathname.indexOf("/api/") === 0) {
-      if (isCrossSiteBlocked(req)) {
+      if (isCrossSiteBlocked(req, allowedOrigins)) {
         sendJson(res, 403, { error: "Cross-site aanroep geweigerd" });
         return;
       }
 
       if (method === "OPTIONS") {
-        res.writeHead(204, withSecurityHeaders(corsHeaders(req)));
+        res.writeHead(204, withSecurityHeaders(corsHeaders(req, allowedOrigins)));
         res.end();
         return;
       }
 
-      var cors = corsHeaders(req);
+      var cors = corsHeaders(req, allowedOrigins);
       var reply = function (code, payload) { sendJson(res, code, payload, cors); };
 
       try {
@@ -510,5 +524,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  createServer: createServer
+  createServer: createServer,
+  isCrossSiteBlocked: isCrossSiteBlocked
 };
