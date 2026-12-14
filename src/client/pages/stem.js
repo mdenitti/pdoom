@@ -89,7 +89,7 @@ export async function renderStemPage(mainEl, { params, navigate, appState }) {
           </span>
         </div>
 
-        <h1 class="display" style="font-size:42px; line-height:1; margin:16px 0 8px;">
+        <h1 class="display stem-headline">
           Wordt AI het einde van de mensheid?
         </h1>
         <p style="font-size:14.5px; color:var(--color-basic-5); margin:0 0 18px;">
@@ -120,7 +120,7 @@ export async function renderStemPage(mainEl, { params, navigate, appState }) {
             </div>
             <div style="margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
               <label for="stemTopTheme" style="font-size:13px; font-weight:700;">Grootste AI-thema (optioneel):</label>
-              <select id="stemTopTheme" class="pill-select" style="width:auto; min-width:210px; padding:6px 12px; font-size:13px;">
+              <select id="stemTopTheme" class="pill-select stem-theme-select">
                 <option value="">Geen voorkeur</option>
                 ${THEMES.map((t) => `<option value="${escapeHtml(t.id)}" ${voteRec.topThemeId === t.id ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("")}
               </select>

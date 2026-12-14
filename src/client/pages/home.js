@@ -2,10 +2,9 @@ import { THEMES, SOURCE_LABELS } from "../../shared/schema.js";
 import { MODEL, computeBayes } from "../../shared/risk-engine.js";
 import { withBase } from "../base-path.js";
 import { fetchDashboard, fetchEvents, castPublicVote, subscribeVoteStream } from "../api.js";
-import { escapeHtml, showToast } from "../components/layout.js";
+import { escapeHtml, showToast, isDesktop3dViewport } from "../components/layout.js";
 import { renderCompassCard } from "../components/compass-svg.js";
 import { buildSharePayload, renderShareBoxHtml, bindShareBoxEvents } from "../components/share-studio.js";
-import { mountMotorkapTeaser } from "../three/motorkap-teaser.js";
 
 const FEATURED_VIDEOS = {
   ujkD4SxPKOI: {
@@ -85,8 +84,8 @@ export async function renderHomePage(mainEl, { navigate, appState, query }) {
 
     <div class="section-block" id="homeScenariosMount"></div>
 
-    <div class="section-block" id="homeMotorkapSection">
-      <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+    <div class="section-block desktop-only-3d" id="homeMotorkapSection">
+      <div class="section-head" style="margin-bottom:14px;">
         <div>
           <div class="section-eyebrow">Three.js WebGL · Live Model- &amp; Event-terrein</div>
           <h2 class="section-h2">Piep onder de motorkap (3D)</h2>
@@ -100,10 +99,10 @@ export async function renderHomePage(mainEl, { navigate, appState, query }) {
       <div class="section-eyebrow">Achtergrond &amp; Duiding</div>
       <h2 class="section-h2">Uitlegvideo's &amp; AI-2027</h2>
       <div class="media-grid">
-        <div class="white-card" style="border-radius:32px; padding:26px 28px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div class="white-card video-card">
+          <div class="video-card-head">
             <strong id="videoChannelLabel" style="font-size:15px;">${escapeHtml(FEATURED_VIDEOS.ujkD4SxPKOI.channel)}</strong>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <div class="video-chip-row">
               <button class="chip-btn active" data-video="ujkD4SxPKOI" type="button">1. Terrifying Line (2026)</button>
               <button class="chip-btn" data-video="fa8k8IQ1_X0" type="button">2. Final Invention</button>
               <button class="chip-btn" data-video="v2chPhLdPZY" type="button">3. Realistic AI Disaster</button>
@@ -119,7 +118,7 @@ export async function renderHomePage(mainEl, { navigate, appState, query }) {
               allowfullscreen>
             </iframe>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div class="video-card-foot">
             <span id="videoCaption" style="font-size:13px; color:var(--color-basic-5);">
               <strong>${escapeHtml(FEATURED_VIDEOS.ujkD4SxPKOI.title)}</strong> (${escapeHtml(FEATURED_VIDEOS.ujkD4SxPKOI.desc)})
             </span>
@@ -132,7 +131,7 @@ export async function renderHomePage(mainEl, { navigate, appState, query }) {
         <div class="ai2027-card">
           <div>
             <span class="credit-pill">Extern referentiekader · ai-2027.com</span>
-            <h3 class="display" style="font-size:36px; line-height:1; margin:14px 0 8px;">
+            <h3 class="display ai2027-title">
               Het AI-2027 Keerpunt: Race of Slowdown?
             </h3>
             <p style="font-size:14px; color:var(--color-tertiary); margin:0 0 14px; line-height:1.55;">
@@ -696,10 +695,28 @@ export async function renderHomePage(mainEl, { navigate, appState, query }) {
   };
   window.addEventListener("pdoom:header-search", onHeaderSearch);
 
-  // Mount 3D Motorkap Teaser
+  // Lazy-mount 3D Motorkap Teaser ONLY on desktop viewports (>= 900px) so mobile never loads Three.js
   const teaserMount = document.getElementById("motorkapTeaserMount");
-  if (teaserMount) {
+  let teaserMounting = false;
+  const desktop3dMq = typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia("(min-width: 900px)")
+    : null;
+
+  async function syncTeaserForViewport() {
+    if (destroyed || !teaserMount) return;
+    if (!isDesktop3dViewport()) {
+      if (teaserHandle && typeof teaserHandle.destroy === "function") {
+        teaserHandle.destroy();
+        teaserHandle = null;
+      }
+      teaserMount.innerHTML = "";
+      return;
+    }
+    if (teaserHandle || teaserMounting) return;
+    teaserMounting = true;
     try {
+      const { mountMotorkapTeaser } = await import("../three/motorkap-teaser.js");
+      if (destroyed || !isDesktop3dViewport()) return;
       teaserHandle = mountMotorkapTeaser(teaserMount, {
         onOpenFull: ({ focusSlug = "", hillSlug = "" } = {}) => {
           const qs = new URLSearchParams({ mode: activeMode, groep: activeGroup });
@@ -711,8 +728,17 @@ export async function renderHomePage(mainEl, { navigate, appState, query }) {
         group: activeGroup
       });
     } catch {
-      teaserMount.innerHTML = `<div class="gray-card">3D Motorkap preview kon niet geladen worden. <a href="${withBase("/motorkap")}" data-link>Open 3D pagina</a>.</div>`;
+      if (!destroyed && isDesktop3dViewport()) {
+        teaserMount.innerHTML = `<div class="gray-card">3D Motorkap preview kon niet geladen worden. <a href="${withBase("/motorkap")}" data-link>Open 3D pagina</a>.</div>`;
+      }
+    } finally {
+      teaserMounting = false;
     }
+  }
+
+  syncTeaserForViewport();
+  if (desktop3dMq && desktop3dMq.addEventListener) {
+    desktop3dMq.addEventListener("change", syncTeaserForViewport);
   }
 
   // Initial fetch
@@ -773,6 +799,9 @@ export async function renderHomePage(mainEl, { navigate, appState, query }) {
       clearTimeout(searchDebounce);
       clearInterval(editCountdownTimer);
       window.removeEventListener("pdoom:header-search", onHeaderSearch);
+      if (desktop3dMq && desktop3dMq.removeEventListener) {
+        desktop3dMq.removeEventListener("change", syncTeaserForViewport);
+      }
       if (typeof unsubscribeStream === "function") unsubscribeStream();
       if (teaserHandle && typeof teaserHandle.destroy === "function") {
         teaserHandle.destroy();

@@ -49,7 +49,7 @@ export function renderTeamPage(mainEl) {
           <div class="section-eyebrow">Begeleiding</div>
           <h2 class="section-h2" style="margin-bottom:14px;">Docent</h2>
           <div class="white-card" style="display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:16px; flex:1; min-width:260px;">
+            <div style="display:flex; align-items:center; gap:16px; flex:1; min-width:0;">
               <div class="bio-avatar" style="background:${escapeHtml(docent.accent)}; width:64px; height:64px; font-size:24px;">${escapeHtml(docent.initials)}</div>
               <div>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -168,7 +168,7 @@ export function renderTeamBioPage(mainEl, { params }) {
       <section class="bio-hero">
         <div class="bio-hero-inner">
           <div class="bio-avatar bio-avatar-lg" style="background:${escapeHtml(member.accent)};">${escapeHtml(member.initials)}</div>
-          <div style="flex:1; min-width:240px;">
+          <div style="flex:1; min-width:0;">
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
               <span class="credit-pill">${escapeHtml(member.role.toUpperCase())} · SYNTRA PXL</span>
               <span class="mono" style="font-size:12px; color:var(--color-tertiary);">/team/${escapeHtml(member.slug)}</span>

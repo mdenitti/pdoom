@@ -1,7 +1,8 @@
 import { THEMES, SOURCE_LABELS } from "../../shared/schema.js";
 import { computeCox, CURRENT_DRIVERS } from "../../shared/risk-engine.js";
 import { withBase } from "../base-path.js";
-import { createMotorkapScene, NEURAL_LINKS } from "../three/motorkap-scene.js";
+import { isDesktop3dViewport, syncShellChromeForRoute } from "../components/layout.js";
+import { NEURAL_LINKS } from "../three/motorkap-constants.js";
 
 const LENS_OPTIONS = [
   { id: "all", label: "Alles", kind: "neutral" },
@@ -912,9 +913,106 @@ function buildCompassSvg(headingDeg) {
 }
 
 /**
- * Render the fullscreen 3D Neural Wave Motorkap HUD experience inside containerEl.
+ * Render a lightweight, non-WebGL summary card on mobile viewports (< 900px) so Three.js is never loaded.
  */
-export function renderMotorkapPage(
+function renderMobileMotorkapFallback(containerEl, { go, currentMode, currentGroup, fallbackCox }) {
+  syncShellChromeForRoute("motorkap");
+  containerEl.innerHTML = `
+    <div class="section-block" style="margin-top:20px;">
+      <section class="faq-hero">
+        <span class="credit-pill">DESKTOP-WEERGAVE · WEBGL UITGESCHAKELD OP MOBIEL</span>
+        <h1 class="hero-headline" style="margin-top:12px;">3D Motorkap enkel op groter scherm</h1>
+        <p style="color:var(--color-tertiary); max-width:640px; margin:10px 0 0; font-size:15px; line-height:1.6;">
+          Voor een snelle, soepele mobiele ervaring en laag batterijverbruik wordt de interactieve Three.js 3D-weergave niet geladen op mobiele schermen. Alle live cijfers, gebeurtenissen, 3 LLM-runs en de simulator zijn hier wel volledig beschikbaar.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;">
+          <button type="button" class="btn-pill" data-mk-mob-nav="/">Terug naar Live Index</button>
+          <button type="button" class="btn-white-ghost" data-mk-mob-nav="/methode">Open Simulator &amp; Formules</button>
+          <button type="button" class="btn-white-ghost" data-mk-mob-nav="/verloop">Bekijk Historisch Verloop</button>
+        </div>
+      </section>
+
+      <div class="white-card" style="margin-top:18px;" data-role="mk-mob-telemetry">
+        <div class="section-eyebrow">Actuele Modelstand (${currentMode === "bayes" ? "Nieuws + Stem van het Volk" : "Nieuwsmodel"})</div>
+        <h2 class="display" style="font-size:28px; margin:4px 0 12px;" data-role="mk-mob-t50">
+          T50 ${fallbackCox.t50.toFixed(2)} jaar · ca. ${Math.round(2026 + fallbackCox.t50)}
+        </h2>
+        <div class="sim-result-grid" data-role="mk-mob-drivers">
+          <div class="gray-card" style="padding:12px 14px;">
+            <div class="mono" style="font-size:11px; color:var(--color-basic-5);">GOVERNANCE-REM</div>
+            <div class="display" style="font-size:28px; color:var(--color-green);">${fmtSigned(CURRENT_DRIVERS.gov)}</div>
+          </div>
+          <div class="gray-card" style="padding:12px 14px;">
+            <div class="mono" style="font-size:11px; color:var(--color-basic-5);">KOOI-DRUK (ZOO)</div>
+            <div class="display" style="font-size:28px; color:var(--color-amber-ink);">${fmtSigned(CURRENT_DRIVERS.zoo)}</div>
+          </div>
+          <div class="gray-card" style="padding:12px 14px;">
+            <div class="mono" style="font-size:11px; color:var(--color-basic-5);">MIERENHOOP (MIER)</div>
+            <div class="display" style="font-size:28px; color:var(--color-slate);">${fmtSigned(CURRENT_DRIVERS.mier)}</div>
+          </div>
+          <div class="gray-card" style="padding:12px 14px;">
+            <div class="mono" style="font-size:11px; color:var(--color-basic-5);">CRASH-DRUK (DOOM)</div>
+            <div class="display" style="font-size:28px; color:var(--color-accent-1);">${fmtSigned(CURRENT_DRIVERS.doom)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  containerEl.querySelectorAll("[data-mk-mob-nav]").forEach((btn) => {
+    btn.addEventListener("click", () => go(btn.getAttribute("data-mk-mob-nav") || "/"));
+  });
+
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  fetch(
+    withBase(`/api/v1/motorkap?group=${encodeURIComponent(currentGroup)}&mode=${encodeURIComponent(currentMode)}`),
+    controller ? { signal: controller.signal } : undefined
+  )
+    .then((res) => (res.ok ? res.json() : null))
+    .then((payload) => {
+      if (!payload) return;
+      const active = payload.activeResult || (currentMode === "bayes" ? payload.bayes : payload.cox) || fallbackCox;
+      const drivers = payload.drivers || CURRENT_DRIVERS;
+      const t50El = containerEl.querySelector('[data-role="mk-mob-t50"]');
+      const drvEl = containerEl.querySelector('[data-role="mk-mob-drivers"]');
+      if (t50El && Number.isFinite(active.t50)) {
+        t50El.textContent = `T50 ${active.t50.toFixed(2)} jaar · ca. ${Math.round(2026 + active.t50)}`;
+      }
+      if (drvEl) {
+        drvEl.innerHTML = `
+          <div class="gray-card" style="padding:12px 14px;">
+            <div class="mono" style="font-size:11px; color:var(--color-basic-5);">GOVERNANCE-REM</div>
+            <div class="display" style="font-size:28px; color:var(--color-green);">${fmtSigned(drivers.gov)}</div>
+          </div>
+          <div class="gray-card" style="padding:12px 14px;">
+            <div class="mono" style="font-size:11px; color:var(--color-basic-5);">KOOI-DRUK (ZOO)</div>
+            <div class="display" style="font-size:28px; color:var(--color-amber-ink);">${fmtSigned(drivers.zoo)}</div>
+          </div>
+          <div class="gray-card" style="padding:12px 14px;">
+            <div class="mono" style="font-size:11px; color:var(--color-basic-5);">MIERENHOOP (MIER)</div>
+            <div class="display" style="font-size:28px; color:var(--color-slate);">${fmtSigned(drivers.mier)}</div>
+          </div>
+          <div class="gray-card" style="padding:12px 14px;">
+            <div class="mono" style="font-size:11px; color:var(--color-basic-5);">CRASH-DRUK (DOOM)</div>
+            <div class="display" style="font-size:28px; color:var(--color-accent-1);">${fmtSigned(drivers.doom)}</div>
+          </div>
+        `;
+      }
+    })
+    .catch(() => {});
+
+  return {
+    destroy() {
+      if (controller) controller.abort();
+      containerEl.innerHTML = "";
+    }
+  };
+}
+
+/**
+ * Render the fullscreen 3D Neural Wave Motorkap HUD experience inside containerEl (desktop >= 900px only).
+ */
+export async function renderMotorkapPage(
   containerEl,
   { navigate, initialMode = "news", initialGroup = "algemeen", initialFocusSlug = "", initialHillSlug = "" } = {}
 ) {
@@ -922,10 +1020,47 @@ export function renderMotorkapPage(
     throw new Error("renderMotorkapPage requires a container element.");
   }
 
-  injectMotorkapPageStyles();
-
   let currentMode = initialMode === "bayes" ? "bayes" : "news";
   const currentGroup = initialGroup || "algemeen";
+  const fallbackCox = computeCox(CURRENT_DRIVERS);
+
+  function go(path) {
+    if (typeof navigate === "function") {
+      navigate(path);
+      return;
+    }
+    window.history.pushState({}, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }
+
+  // On mobile viewports (< 900px), never load Three.js or WebGL; render lightweight summary instead
+  if (!isDesktop3dViewport()) {
+    const mobileHandle = renderMobileMotorkapFallback(containerEl, {
+      go,
+      currentMode,
+      currentGroup,
+      fallbackCox
+    });
+    const mq = typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(min-width: 900px)")
+      : null;
+    const onResizeToDesktop = (e) => {
+      if (e.matches) {
+        go(window.location.pathname + window.location.search);
+      }
+    };
+    if (mq && mq.addEventListener) mq.addEventListener("change", onResizeToDesktop);
+    return {
+      destroy() {
+        if (mq && mq.removeEventListener) mq.removeEventListener("change", onResizeToDesktop);
+        mobileHandle.destroy();
+      }
+    };
+  }
+
+  syncShellChromeForRoute("motorkap");
+  injectMotorkapPageStyles();
+
   let pendingFocusSlug = initialFocusSlug || "";
   let pendingHillSlug = initialHillSlug || "";
   let autopilot = true;
@@ -937,16 +1072,14 @@ export function renderMotorkapPage(
   let destroyed = false;
   let abortController = null;
 
-  const fallbackCox = computeCox(CURRENT_DRIVERS);
+  containerEl.innerHTML = `
+    <div class="mk-page" style="display:flex;align-items:center;justify-content:center;">
+      <span class="mono" style="color:#8C95A6;font-size:13px;">3D Motorkap laden...</span>
+    </div>
+  `;
 
-  function go(path) {
-    if (typeof navigate === "function") {
-      navigate(path);
-      return;
-    }
-    window.history.pushState({}, "", path);
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }
+  const { createMotorkapScene } = await import("../three/motorkap-scene.js");
+  if (destroyed) return { destroy() {} };
 
   containerEl.innerHTML = "";
   const page = document.createElement("div");
@@ -1731,6 +1864,18 @@ export function renderMotorkapPage(
   }
   window.addEventListener("keydown", onEscKey);
 
+  const desktopMq = typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia("(min-width: 900px)")
+    : null;
+  const onShrinkToMobile = (e) => {
+    if (!e.matches && !destroyed) {
+      go(window.location.pathname + window.location.search);
+    }
+  };
+  if (desktopMq && desktopMq.addEventListener) {
+    desktopMq.addEventListener("change", onShrinkToMobile);
+  }
+
   renderHillsStrip();
   updateModeButtons();
   updateFlightButtons();
@@ -1745,6 +1890,9 @@ export function renderMotorkapPage(
         abortController.abort();
       }
       window.removeEventListener("keydown", onEscKey);
+      if (desktopMq && desktopMq.removeEventListener) {
+        desktopMq.removeEventListener("change", onShrinkToMobile);
+      }
       sceneCtrl.destroy();
       containerEl.innerHTML = "";
     }

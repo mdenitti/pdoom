@@ -1,4 +1,3 @@
-import Chart from "chart.js/auto";
 import { fetchTimeline } from "../api.js";
 import { escapeHtml, showToast } from "../components/layout.js";
 
@@ -26,7 +25,7 @@ export async function renderVerloopPage(mainEl) {
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="chip-btn active" data-vl-mode="news" type="button">Nieuwsmodel</button>
           <button class="chip-btn" data-vl-mode="bayes" type="button">+ Stem van het Volk</button>
-          <span style="width:1px; background:var(--color-basic-6); margin:0 4px;"></span>
+          <span class="chip-divider"></span>
           <button class="chip-btn" data-vl-range="1y" type="button">Laatste jaar</button>
           <button class="chip-btn active" data-vl-range="all" type="button">Sinds 2023</button>
         </div>
@@ -71,8 +70,15 @@ export async function renderVerloopPage(mainEl) {
     }
   }
 
-  function renderCharts() {
+  let ChartCtor = null;
+
+  async function renderCharts() {
     if (destroyed) return;
+    if (!ChartCtor) {
+      const mod = await import("chart.js/auto");
+      ChartCtor = mod.default || mod.Chart || mod;
+      if (destroyed) return;
+    }
     destroyCharts();
 
     const snaps = timelineData.snapshots || [];
@@ -87,7 +93,7 @@ export async function renderVerloopPage(mainEl) {
 
     const probCanvas = document.getElementById("verloopProbCanvas");
     if (probCanvas) {
-      probChart = new Chart(probCanvas.getContext("2d"), {
+      probChart = new ChartCtor(probCanvas.getContext("2d"), {
         type: "line",
         data: {
           labels,
@@ -145,7 +151,7 @@ export async function renderVerloopPage(mainEl) {
             }
           },
           scales: {
-            x: { grid: { display: false }, ticks: { maxTicksLimit: 12 } },
+            x: { grid: { display: false }, ticks: { maxTicksLimit: window.innerWidth < 640 ? 6 : 12 } },
             y: {
               min: 0,
               max: 70,
@@ -159,7 +165,7 @@ export async function renderVerloopPage(mainEl) {
 
     const t50Canvas = document.getElementById("verloopT50Canvas");
     if (t50Canvas) {
-      t50Chart = new Chart(t50Canvas.getContext("2d"), {
+      t50Chart = new ChartCtor(t50Canvas.getContext("2d"), {
         type: "line",
         data: {
           labels,
@@ -196,7 +202,7 @@ export async function renderVerloopPage(mainEl) {
             }
           },
           scales: {
-            x: { grid: { display: false }, ticks: { maxTicksLimit: 12 } },
+            x: { grid: { display: false }, ticks: { maxTicksLimit: window.innerWidth < 640 ? 6 : 12 } },
             y: {
               suggestedMin: 3,
               suggestedMax: 14,

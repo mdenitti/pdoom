@@ -316,7 +316,7 @@ export function renderFaqPage(mainEl) {
             <div class="section-eyebrow">Begrippenlijst · AI Safety &amp; Competing-Risks</div>
             <h2 class="section-h2">Wetenschappelijke &amp; Technische Termen (<span id="glossaryCountBadge">${GLOSSARY_TERMS.length}</span>)</h2>
           </div>
-          <a class="btn-pill-dark" href="${withBase("/motorkap")}" data-link>Bekijk live in 3D Motorkap</a>
+          <a class="btn-pill-dark desktop-only-3d" href="${withBase("/motorkap")}" data-link>Bekijk live in 3D Motorkap</a>
         </div>
         <div id="glossaryGridMount" class="glossary-grid"></div>
       </section>

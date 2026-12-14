@@ -40,6 +40,27 @@ export function escapeHtml(str) {
 }
 
 let toastTimer = null;
+let currentShellRoute = "home";
+let closeMobileMenuFn = null;
+
+export function isDesktop3dViewport() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return true;
+  }
+  return window.matchMedia("(min-width: 900px)").matches;
+}
+
+export function syncShellChromeForRoute(routeName = currentShellRoute) {
+  const isFullscreen3d = routeName === "motorkap" && isDesktop3dViewport();
+  const mainEl = document.getElementById("pageMain");
+  const footerEl = document.getElementById("siteFooter");
+  if (mainEl) {
+    mainEl.classList.toggle("wrap", !isFullscreen3d);
+  }
+  if (footerEl) {
+    footerEl.classList.toggle("hidden", isFullscreen3d);
+  }
+}
 
 export function showToast(msg) {
   const el = document.getElementById("appToast");
@@ -53,6 +74,7 @@ export function showToast(msg) {
 }
 
 export function updateShellNav(routeName) {
+  currentShellRoute = routeName || "home";
   const map = {
     home: "home",
     "event-detail": "home",
@@ -71,19 +93,15 @@ export function updateShellNav(routeName) {
     el.classList.toggle("active", el.getAttribute("data-nav-key") === activeKey);
   });
 
-  const qrBtn = document.querySelector(".btn-pill[data-nav-key='stem']");
-  if (qrBtn) {
+  document.querySelectorAll(".btn-pill[data-nav-key='stem'], .mobile-nav-cta[data-nav-key='stem']").forEach((qrBtn) => {
     qrBtn.classList.toggle("active-qr", activeKey === "stem");
+  });
+
+  if (typeof closeMobileMenuFn === "function") {
+    closeMobileMenuFn();
   }
 
-  const mainEl = document.getElementById("pageMain");
-  const footerEl = document.getElementById("siteFooter");
-  if (mainEl) {
-    mainEl.classList.toggle("wrap", routeName !== "motorkap");
-  }
-  if (footerEl) {
-    footerEl.classList.toggle("hidden", routeName === "motorkap");
-  }
+  syncShellChromeForRoute(currentShellRoute);
 }
 
 export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
@@ -116,7 +134,7 @@ export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
           <span class="utility-divider">|</span>
           <span>Initiatief van cursisten "Full stack &amp; AI automation developer" · SyntraPXL</span>
         </div>
-        <div class="mono" style="font-size:12px;">
+        <div class="mono utility-meta">
           Horizon 10 jaar (2026 - 2036 · AI-2027) · Cox Competing-Risks
         </div>
       </div>
@@ -142,15 +160,56 @@ export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
 
         <nav class="nav" aria-label="Hoofdnavigatie">
           <a class="nav-btn active" href="${withBase("/")}" data-link data-nav-key="home">Nu</a>
-          <a class="nav-btn" href="${withBase("/motorkap")}" data-link data-nav-key="motorkap">3D Motorkap</a>
+          <a class="nav-btn desktop-only-3d" href="${withBase("/motorkap")}" data-link data-nav-key="motorkap">3D Motorkap</a>
           <a class="nav-btn" href="${withBase("/verloop")}" data-link data-nav-key="verloop">Verloop</a>
           <a class="nav-btn" href="${withBase("/methode")}" data-link data-nav-key="methode">Methode</a>
           <a class="nav-btn" href="${withBase("/faq")}" data-link data-nav-key="faq">FAQ</a>
           <a class="nav-btn" href="${withBase("/team")}" data-link data-nav-key="team">Team</a>
           <a class="btn-pill" href="${withBase("/stem")}" data-link data-nav-key="stem">Stem QR</a>
         </nav>
+
+        <div class="header-mobile-actions">
+          <a class="btn-pill header-mobile-cta" href="${withBase("/stem")}" data-link data-nav-key="stem">Stem QR</a>
+          <button
+            id="mobileMenuToggle"
+            class="hamburger-btn"
+            type="button"
+            aria-label="Open navigatiemenu"
+            aria-expanded="false"
+            aria-controls="mobileNavDrawer"
+          >
+            <span class="hamburger-bar"></span>
+            <span class="hamburger-bar"></span>
+            <span class="hamburger-bar"></span>
+          </button>
+        </div>
+      </div>
+
+      <div id="mobileNavDrawer" class="mobile-nav-drawer" aria-hidden="true">
+        <div class="wrap mobile-nav-inner">
+          <form class="mobile-search-form" id="mobileSearchForm" role="search">
+            <span style="color:var(--color-intro-label); font-size:14px;" aria-hidden="true">&#9906;</span>
+            <input id="mobileSearchInput" type="search" placeholder="Zoek gebeurtenis..." aria-label="Zoek gebeurtenis" />
+            <button type="submit" class="mobile-search-submit">Zoek</button>
+          </form>
+
+          <nav class="mobile-nav-links" aria-label="Mobiele navigatie">
+            <a class="mobile-nav-link active" href="${withBase("/")}" data-link data-nav-key="home">Nu · Live Index</a>
+            <a class="mobile-nav-link desktop-only-3d" href="${withBase("/motorkap")}" data-link data-nav-key="motorkap">3D Motorkap</a>
+            <a class="mobile-nav-link" href="${withBase("/verloop")}" data-link data-nav-key="verloop">Verloop (2023 - heden)</a>
+            <a class="mobile-nav-link" href="${withBase("/methode")}" data-link data-nav-key="methode">Methode &amp; Simulator</a>
+            <a class="mobile-nav-link" href="${withBase("/faq")}" data-link data-nav-key="faq">FAQ &amp; Begrippenlijst</a>
+            <a class="mobile-nav-link" href="${withBase("/team")}" data-link data-nav-key="team">Team &amp; Cursisten</a>
+          </nav>
+
+          <div class="mobile-nav-footer">
+            <a class="btn-pill mobile-nav-cta" href="${withBase("/stem")}" data-link data-nav-key="stem">Stem QR · Publiekspeiling</a>
+            <a class="btn-pill-outline mobile-nav-cta" href="${withBase("/stem/algemeen/live")}" data-link>Klasbord &amp; QR-projectie</a>
+          </div>
+        </div>
       </div>
     </header>
+    <div id="mobileNavBackdrop" class="mobile-nav-backdrop" aria-hidden="true"></div>
 
     <main id="pageMain" class="wrap"></main>
 
@@ -171,7 +230,7 @@ export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
           <h4 class="footer-h4">Over de index</h4>
           <div style="font-size:13.5px; line-height:1.8;">
             <div><a href="${withBase("/")}" data-link>Transparante nieuws- en risico-indicator</a></div>
-            <div><a href="${withBase("/motorkap")}" data-link>3D Motorkap (Three.js + LLM-runs)</a></div>
+            <div class="desktop-only-3d"><a href="${withBase("/motorkap")}" data-link>3D Motorkap (Three.js + LLM-runs)</a></div>
             <div><a href="${withBase("/verloop")}" data-link>Historisch verloop (2023 - heden)</a></div>
             <div><a href="${withBase("/methode")}" data-link>Cox Competing-Risks &amp; Simulator</a></div>
             <div><a href="${withBase("/faq")}" data-link>FAQ &amp; Wetenschappelijke begrippenlijst</a></div>
@@ -211,18 +270,88 @@ export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
 
   const searchForm = document.getElementById("headerSearchForm");
   const searchInput = document.getElementById("headerSearchInput");
-  searchForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    onHeaderSearch(searchInput.value.trim());
+  const mobileSearchForm = document.getElementById("mobileSearchForm");
+  const mobileSearchInput = document.getElementById("mobileSearchInput");
+  const menuToggle = document.getElementById("mobileMenuToggle");
+  const menuDrawer = document.getElementById("mobileNavDrawer");
+  const menuBackdrop = document.getElementById("mobileNavBackdrop");
+
+  let menuOpen = false;
+
+  function setMenuOpen(nextOpen) {
+    menuOpen = Boolean(nextOpen);
+    menuToggle?.classList.toggle("is-open", menuOpen);
+    menuToggle?.setAttribute("aria-expanded", String(menuOpen));
+    menuToggle?.setAttribute("aria-label", menuOpen ? "Sluit navigatiemenu" : "Open navigatiemenu");
+    menuDrawer?.classList.toggle("is-open", menuOpen);
+    menuDrawer?.setAttribute("aria-hidden", String(!menuOpen));
+    menuBackdrop?.classList.toggle("is-open", menuOpen);
+    menuBackdrop?.setAttribute("aria-hidden", String(!menuOpen));
+    document.body.classList.toggle("mobile-menu-open", menuOpen);
+  }
+
+  closeMobileMenuFn = () => setMenuOpen(false);
+
+  menuToggle?.addEventListener("click", () => {
+    setMenuOpen(!menuOpen);
   });
-  searchInput.addEventListener("search", () => {
-    onHeaderSearch(searchInput.value.trim());
+
+  menuBackdrop?.addEventListener("click", () => {
+    setMenuOpen(false);
+  });
+
+  menuDrawer?.addEventListener("click", (e) => {
+    if (e.target && e.target.closest("a[data-link]")) {
+      setMenuOpen(false);
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menuOpen) {
+      setMenuOpen(false);
+      menuToggle?.focus();
+    }
+  });
+
+  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+    const desktopNavMq = window.matchMedia("(min-width: 961px)");
+    const onDesktopNavChange = (e) => {
+      if (e.matches && menuOpen) setMenuOpen(false);
+    };
+    if (desktopNavMq.addEventListener) desktopNavMq.addEventListener("change", onDesktopNavChange);
+
+    const desktop3dMq = window.matchMedia("(min-width: 900px)");
+    const onDesktop3dChange = () => syncShellChromeForRoute(currentShellRoute);
+    if (desktop3dMq.addEventListener) desktop3dMq.addEventListener("change", onDesktop3dChange);
+  }
+
+  function submitSearch(rawValue) {
+    const val = String(rawValue || "").trim();
+    if (searchInput) searchInput.value = val;
+    if (mobileSearchInput) mobileSearchInput.value = val;
+    setMenuOpen(false);
+    onHeaderSearch(val);
+  }
+
+  searchForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitSearch(searchInput.value);
+  });
+  searchInput?.addEventListener("search", () => {
+    submitSearch(searchInput.value);
+  });
+
+  mobileSearchForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitSearch(mobileSearchInput.value);
   });
 
   return {
     mainEl: document.getElementById("pageMain"),
     setSearchValue(val) {
-      searchInput.value = val || "";
+      const nextVal = val || "";
+      if (searchInput) searchInput.value = nextVal;
+      if (mobileSearchInput) mobileSearchInput.value = nextVal;
     }
   };
 }

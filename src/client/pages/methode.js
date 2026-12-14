@@ -102,22 +102,22 @@ export async function renderMethodePage(mainEl, { appState }) {
             <span id="simGovPill" class="gov-pill gov-pill-light orange"></span>
           </div>
 
-          <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:12px;">
+          <div class="sim-result-grid">
             <div class="sc-card" style="padding:14px 16px;">
               <div class="sc-badge"><span class="dot" style="background:var(--color-green);"></span>Menselijke Regie</div>
-              <div id="simRegie" class="sc-pct" style="font-size:38px;">35.0%</div>
+              <div id="simRegie" class="sc-pct sim-pct-value">35.0%</div>
             </div>
             <div class="sc-card" style="padding:14px 16px;">
               <div class="sc-badge"><span class="dot" style="background:var(--color-amber);"></span>p(zoo) - Kooi</div>
-              <div id="simZooPct" class="sc-pct" style="font-size:38px;">22.0%</div>
+              <div id="simZooPct" class="sc-pct sim-pct-value">22.0%</div>
             </div>
             <div class="sc-card" style="padding:14px 16px;">
               <div class="sc-badge"><span class="dot" style="background:var(--color-slate);"></span>De Mierenhoop</div>
-              <div id="simMierPct" class="sc-pct" style="font-size:38px;">18.0%</div>
+              <div id="simMierPct" class="sc-pct sim-pct-value">18.0%</div>
             </div>
             <div class="sc-card" style="padding:14px 16px;">
               <div class="sc-badge"><span class="dot" style="background:var(--color-accent-1);"></span>p(doom) - Crash</div>
-              <div id="simDoomPct" class="sc-pct" style="font-size:38px;">25.0%</div>
+              <div id="simDoomPct" class="sc-pct sim-pct-value">25.0%</div>
             </div>
           </div>
 
@@ -170,6 +170,7 @@ P_post(k) = P_post(niet_doom) * (N_0 * P_model(k) + m_k) / (M_0 + m_tot)
         <div class="white-card">
           <div class="section-eyebrow">Audit · Sectie 4.3</div>
           <h3 class="display" style="font-size:24px; margin:4px 0 8px;">Vaste 5-tier bronweging</h3>
+          <div class="table-scroll">
           <table>
             <thead>
               <tr><th>Tier</th><th>Label</th><th>Voorbeelden</th><th>Gewicht</th></tr>
@@ -194,6 +195,7 @@ P_post(k) = P_post(niet_doom) * (N_0 * P_model(k) + m_k) / (M_0 + m_tot)
               }).join("")}
             </tbody>
           </table>
+          </div>
         </div>
 
         <div class="white-card">
@@ -202,22 +204,22 @@ P_post(k) = P_post(niet_doom) * (N_0 * P_model(k) + m_k) / (M_0 + m_tot)
           <p style="font-size:14px; color:var(--color-basic-5); margin:0 0 14px;">
             ${escapeHtml(calibration.notes)}
           </p>
-          <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;">
+          <div class="cal-metric-grid">
             <div class="gray-card" style="padding:14px;">
               <div style="font-size:12px; color:var(--color-basic-5);">Totaal ijk-items</div>
-              <div class="display" style="font-size:34px;">${calibration.totalItems} (${calibration.itemsPerTheme}/thema)</div>
+              <div class="display cal-metric-val">${calibration.totalItems} (${calibration.itemsPerTheme}/thema)</div>
             </div>
             <div class="gray-card" style="padding:14px;">
               <div style="font-size:12px; color:var(--color-basic-5);">Inter-rater Cohen's kappa</div>
-              <div class="display" style="font-size:34px; color:var(--color-green);">${Number(calibration.cohensKappa).toFixed(2)}</div>
+              <div class="display cal-metric-val" style="color:var(--color-green);">${Number(calibration.cohensKappa).toFixed(2)}</div>
             </div>
             <div class="gray-card" style="padding:14px;">
               <div style="font-size:12px; color:var(--color-basic-5);">Promptversie</div>
-              <div class="display" style="font-size:34px;">${escapeHtml(calibration.promptVersion)}</div>
+              <div class="display cal-metric-val">${escapeHtml(calibration.promptVersion)}</div>
             </div>
             <div class="gray-card" style="padding:14px;">
               <div style="font-size:12px; color:var(--color-basic-5);">Doel-overeenstemming</div>
-              <div class="display" style="font-size:34px;">${Number(calibration.targetAgreementPct).toFixed(1)}%</div>
+              <div class="display cal-metric-val">${Number(calibration.targetAgreementPct).toFixed(1)}%</div>
             </div>
           </div>
         </div>
@@ -227,6 +229,7 @@ P_post(k) = P_post(niet_doom) * (N_0 * P_model(k) + m_k) / (M_0 + m_tot)
       <div class="white-card" style="margin-top:20px;">
         <div class="section-eyebrow">Externe Referenties (nooit als nieuwsinput gebruikt)</div>
         <h3 class="display" style="font-size:26px; margin:4px 0 10px;">Externe Benchmarks: Metaculus, Polymarket &amp; AI-2027</h3>
+        <div class="table-scroll">
         <table>
           <thead>
             <tr><th>Bron</th><th>Maatstaf</th><th>p(doom) / Jaar</th><th>Toelichting</th></tr>
@@ -248,12 +251,14 @@ P_post(k) = P_post(niet_doom) * (N_0 * P_model(k) + m_k) / (M_0 + m_tot)
             `).join("")}
           </tbody>
         </table>
+        </div>
       </div>
 
       <!-- 9 Thema's overzicht -->
       <div class="white-card" style="margin-top:20px;">
         <div class="section-eyebrow">Taxonomie · 1 Hoofdthema per gebeurtenis</div>
         <h3 class="display" style="font-size:26px; margin:4px 0 10px;">De 9 vaste AI-risicothema's</h3>
+        <div class="table-scroll">
         <table>
           <thead>
             <tr><th>Slug</th><th>Naam</th><th>Primaire drivers</th><th>Omschrijving</th></tr>
@@ -269,6 +274,7 @@ P_post(k) = P_post(niet_doom) * (N_0 * P_model(k) + m_k) / (M_0 + m_tot)
             `).join("")}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   `;

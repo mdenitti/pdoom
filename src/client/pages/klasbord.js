@@ -62,7 +62,7 @@ export async function renderKlasbordPage(mainEl, { params, navigate, appState })
             <label for="kbNewTitle" style="font-size:13px; font-weight:700; display:block; margin-bottom:4px;">Titel van de groep</label>
             <input id="kbNewTitle" class="input-pill" type="text" placeholder="bv. SyntraPXL Avondklas · AI 2026" required />
           </div>
-          <div style="display:grid; grid-template-columns:1fr 140px; gap:10px;">
+          <div class="form-grid-2-asym">
             <div>
               <label for="kbNewSlug" style="font-size:13px; font-weight:700; display:block; margin-bottom:4px;">Slug (optioneel)</label>
               <input id="kbNewSlug" class="input-pill mono" type="text" placeholder="bv. syntra-avond" />
@@ -159,21 +159,21 @@ export async function renderKlasbordPage(mainEl, { params, navigate, appState })
             <h1 class="hero-headline" style="font-size:44px; margin-top:4px;">${escapeHtml(group.title)}</h1>
           </div>
 
-          <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); border-radius:24px; padding:20px 22px;">
-            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap;">
+          <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); border-radius:20px; padding:18px 18px;">
+            <div class="kb-score-grid">
               <div>
                 <div style="font-size:12px; color:#FECACA; font-weight:900; text-transform:uppercase;">JA, EINDE MENSHEID</div>
-                <div class="display" style="font-size:56px; color:#FF6253; line-height:1;">${jaPct.toFixed(1)}%</div>
+                <div class="display kb-score-big" style="color:#FF6253;">${jaPct.toFixed(1)}%</div>
                 <div class="mono" style="font-size:13px; color:var(--color-tertiary);">${votes.ja || 0} stemmen</div>
               </div>
-              <div style="text-align:center;">
+              <div class="kb-score-col-center">
                 <div style="font-size:12px; color:var(--color-tertiary); font-weight:700; text-transform:uppercase;">PUBLIEKE KLOK T50</div>
-                <div class="display" style="font-size:52px; color:#FFFFFF; line-height:1;">${bayes.t50.toFixed(1)} JAAR</div>
+                <div class="display kb-score-t50" style="color:#FFFFFF;">${bayes.t50.toFixed(1)} JAAR</div>
                 <div class="mono" style="font-size:13px; color:var(--color-tertiary);">Totaal n = ${total} · ca. ${Math.round(MODEL.baseYear + bayes.t50)}</div>
               </div>
-              <div style="text-align:right;">
+              <div class="kb-score-col-right">
                 <div style="font-size:12px; color:#6EE7B7; font-weight:900; text-transform:uppercase;">NEE, WE OVERLEVEN</div>
-                <div class="display" style="font-size:56px; color:#6EE7B7; line-height:1;">${neePct.toFixed(1)}%</div>
+                <div class="display kb-score-big" style="color:#6EE7B7;">${neePct.toFixed(1)}%</div>
                 <div class="mono" style="font-size:13px; color:var(--color-tertiary);">${votes.nee || 0} stemmen</div>
               </div>
             </div>
@@ -238,7 +238,7 @@ export async function renderKlasbordPage(mainEl, { params, navigate, appState })
             <div class="prop-seg" style="background:var(--color-slate); width:${(bayes.probs.mier * 100).toFixed(2)}%;"></div>
             <div class="prop-seg" style="background:var(--color-accent-1); width:${(bayes.probs.doom * 100).toFixed(2)}%;"></div>
           </div>
-          <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;">
+          <div class="kb-scenario-grid">
             <div class="gray-card" style="padding:12px 14px;">
               <div class="sc-badge"><span class="dot" style="background:var(--color-green);"></span>Menselijke Regie</div>
               <div class="display" style="font-size:32px; margin-top:4px;">${fmtPct(bayes.probs.regie)}</div>

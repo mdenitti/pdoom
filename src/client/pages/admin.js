@@ -104,7 +104,7 @@ export async function renderAdminPage(mainEl) {
           Na opslaan krijgt deze gebeurtenis publiekelijk de audit-badge <span class="tag override">Handmatig gecorrigeerd</span>.
         </p>
         <form id="overrideForm" style="display:flex; flex-direction:column; gap:12px;">
-          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px;">
+          <div class="form-grid-4">
             <div>
               <label for="ovGov" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Gov (-2..2)</label>
               <input id="ovGov" class="input-pill mono" type="number" min="-2" max="2" step="1" value="${ev.gov_score}" required />
@@ -181,7 +181,7 @@ export async function renderAdminPage(mainEl) {
             <label for="msTitle" style="font-size:12.5px; font-weight:700; display:block; margin-bottom:4px;">Titel (NL)</label>
             <input id="msTitle" class="input-pill" type="text" value="${escapeHtml(existingMs?.title_nl || "")}" placeholder="bv. Dec 2026 · Internationaal Compute Verdrag" required />
           </div>
-          <div style="display:grid; grid-template-columns:1fr 160px; gap:10px;">
+          <div class="form-grid-2-asym">
             <div>
               <label for="msTheme" style="font-size:12.5px; font-weight:700; display:block; margin-bottom:4px;">Thema</label>
               <select id="msTheme" class="pill-select">
@@ -193,7 +193,7 @@ export async function renderAdminPage(mainEl) {
               <input id="msDate" class="input-pill mono" type="date" value="${escapeHtml((existingMs?.occurred_on || "2026-12-12").slice(0, 10))}" required />
             </div>
           </div>
-          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+          <div class="form-grid-4">
             <div>
               <label for="msDGov" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">d_gov</label>
               <input id="msDGov" class="input-pill mono" type="number" min="-0.5" max="0.5" step="0.05" value="${existingMs?.d_gov ?? 0}" required />
@@ -292,7 +292,7 @@ export async function renderAdminPage(mainEl) {
             cluster binnen 72u en classificeer met 3 onafhankelijke runs (OpenRouter, Gemini, OpenAI of Anthropic). Zonder API-sleutel wordt automatisch de deterministische simulator gebruikt.
           </p>
 
-          <form id="adminRunPipelineForm" style="display:grid; grid-template-columns:180px 1fr 120px auto; gap:10px; align-items:end;">
+          <form id="adminRunPipelineForm" class="admin-pipeline-form">
             <div>
               <label for="plProvider" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">LLM Provider</label>
               <select id="plProvider" class="pill-select">
@@ -341,6 +341,7 @@ export async function renderAdminPage(mainEl) {
               Scheduler: <strong>${sched.enabled ? "Actief (04:30 CET)" : "Uitgeschakeld"}</strong>
               ${sched.lastRunAt ? ` · Laatste dagelijkse run: ${escapeHtml(fmtDate(sched.lastRunAt))}` : ""}
             </div>
+            <div class="table-scroll">
             <table>
               <thead><tr><th>Type / Model</th><th>Status</th><th>Artikelen / Events</th><th>Kost</th><th>Start</th></tr></thead>
               <tbody>
@@ -371,10 +372,12 @@ export async function renderAdminPage(mainEl) {
                 }
               </tbody>
             </table>
+            </div>
           </div>
 
           <div class="white-card">
             <h3 class="display" style="font-size:24px; margin:0 0 8px;">Geconfigureerde Bronnen (${sources.length})</h3>
+            <div class="table-scroll">
             <table>
               <thead><tr><th>Bron</th><th>Tier</th><th>Gewicht</th><th>Status</th></tr></thead>
               <tbody>
@@ -388,6 +391,7 @@ export async function renderAdminPage(mainEl) {
                 `).join("")}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       `;
@@ -416,6 +420,7 @@ export async function renderAdminPage(mainEl) {
               <button type="button" class="chip-btn ${eventsSort === "occurred" ? "active" : ""}" data-events-sort="occurred">Publicatiedatum</button>
             </div>
           </div>
+          <div class="table-scroll">
           <table>
             <thead>
               <tr><th>Gebeurtenis</th><th>Scores (G/Z/M/D)</th><th>Status</th><th>Actie</th></tr>
@@ -446,6 +451,7 @@ export async function renderAdminPage(mainEl) {
               `).join("")}
             </tbody>
           </table>
+          </div>
         </div>
       `;
     } else if (activeTab === "articles") {
@@ -464,10 +470,11 @@ export async function renderAdminPage(mainEl) {
               <div class="section-eyebrow">Bronartikelen &amp; Dedup-archief</div>
               <h2 class="display" style="font-size:28px; margin:4px 0 0;">Opgehaalde Artikelen (${filteredArticles.length}/${articles.length})</h2>
             </div>
-            <div style="min-width:260px; flex:1; max-width:380px;">
+            <div style="min-width:0; flex:1 1 240px; max-width:380px;">
               <input id="adminArticlesFilter" class="input-pill" type="search" value="${escapeHtml(articlesFilter)}" placeholder="Filter op titel, uitgever, tier of gebeurtenis..." />
             </div>
           </div>
+          <div class="table-scroll">
           <table>
             <thead>
               <tr><th>Artikel &amp; Bron</th><th>Brontier</th><th>Gekoppelde gebeurtenis</th><th>Opgehaald / Gepubliceerd</th></tr>
@@ -515,6 +522,7 @@ export async function renderAdminPage(mainEl) {
               }
             </tbody>
           </table>
+          </div>
         </div>
       `;
     } else if (activeTab === "milestones") {
@@ -527,6 +535,7 @@ export async function renderAdminPage(mainEl) {
             </div>
             <button id="adminAddMsBtn" type="button" class="btn-pill">+ Nieuwe mijlpaal</button>
           </div>
+          <div class="table-scroll">
           <table>
             <thead>
               <tr><th>Datum</th><th>Titel</th><th>Deltas (G / Z / M / D)</th><th>Acties</th></tr>
@@ -545,6 +554,7 @@ export async function renderAdminPage(mainEl) {
               `).join("")}
             </tbody>
           </table>
+          </div>
         </div>
       `;
     } else if (activeTab === "groups") {
@@ -553,6 +563,7 @@ export async function renderAdminPage(mainEl) {
           <div class="white-card">
             <div class="section-eyebrow">VoteGroup Beheer</div>
             <h2 class="display" style="font-size:28px; margin:4px 0 12px;">Stemgroepen &amp; QR-posters (${groups.length})</h2>
+            <div class="table-scroll">
             <table>
               <thead><tr><th>Groep</th><th>Prior N0</th><th>Acties</th></tr></thead>
               <tbody>
@@ -575,6 +586,7 @@ export async function renderAdminPage(mainEl) {
                 }).join("")}
               </tbody>
             </table>
+            </div>
           </div>
 
           <div class="white-card">
@@ -585,7 +597,7 @@ export async function renderAdminPage(mainEl) {
                 <label for="admGrpTitle" style="font-size:12.5px; font-weight:700; display:block; margin-bottom:4px;">Titel</label>
                 <input id="admGrpTitle" class="input-pill" type="text" placeholder="bv. De Standaard Lezers" required />
               </div>
-              <div style="display:grid; grid-template-columns:1fr 120px; gap:10px;">
+              <div class="form-grid-2-asym">
                 <div>
                   <label for="admGrpSlug" style="font-size:12.5px; font-weight:700; display:block; margin-bottom:4px;">Slug (optioneel)</label>
                   <input id="admGrpSlug" class="input-pill mono" type="text" placeholder="bv. standaard-2026" />
