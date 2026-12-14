@@ -154,7 +154,7 @@ export const TEAM_MEMBERS = [
     role: "Cursist",
     track: "Full stack & AI automation developer · SyntraPXL",
     accent: "#009B48",
-    linkedinUrl: "https://www.linkedin.com/search/results/people/?keywords=Robin%20Machiels",
+    linkedinUrl: "https://www.linkedin.com/in/robin-machiels-012773193/",
     focus: "Full-stack applicatieontwikkeling & datavisualisatie",
     bio: "Cursist Full stack & AI automation developer bij SyntraPXL. Combineert backend-ontwikkeling met overzichtelijke dashboards en interactieve grafieken.",
     contributions: [
