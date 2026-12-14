@@ -215,23 +215,11 @@ export function renderTeamBioPage(mainEl, { params }) {
           </div>
         </div>
 
-        <div style="display:flex; flex-direction:column; gap:16px;">
-          <div class="white-card">
-            <div class="section-eyebrow">Technische Focus</div>
-            <h3 class="display" style="font-size:24px; margin:4px 0 12px;">Vaardigheden &amp; Stack</h3>
-            <div class="tag-row" style="gap:8px;">
-              ${member.skills.map((s) => `<span class="tag muted" style="font-size:12.5px; padding:6px 12px;">${escapeHtml(s)}</span>`).join("")}
-            </div>
-          </div>
-
-          <div class="gray-card">
-            <div class="section-eyebrow">Opleiding &amp; Eigen Bio Bijwerken</div>
-            <h3 class="display" style="font-size:22px; margin:4px 0 8px;">SyntraPXL · Full stack &amp; AI automation developer</h3>
-            <p style="font-size:13.5px; color:var(--color-basic-5); line-height:1.55; margin:0 0 12px;">
-              Dit profiel maakt deel uit van het gezamenlijke eindproject rond p-doom.be. Cursisten kunnen hun persoonlijke
-              bio, projectlinks of directe LinkedIn-URL op elk moment bijwerken via een Pull Request in de repository.
-            </p>
-            <a class="btn-pill-outline" href="${SYNTRAPXL_COURSE_URL}" target="_blank" rel="noopener noreferrer">Meer over de opleiding &#8599;</a>
+        <div class="white-card" style="align-self:start;">
+          <div class="section-eyebrow">Technische Focus</div>
+          <h3 class="display" style="font-size:24px; margin:4px 0 12px;">Vaardigheden &amp; Stack</h3>
+          <div class="tag-row" style="gap:8px;">
+            ${member.skills.map((s) => `<span class="tag muted" style="font-size:12.5px; padding:6px 12px;">${escapeHtml(s)}</span>`).join("")}
           </div>
         </div>
       </div>
