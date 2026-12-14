@@ -63,8 +63,8 @@ export const TEAM_MEMBERS = [
     initials: "JV",
     role: "Cursist",
     track: "Full stack & AI automation developer · SyntraPXL",
-    accent: "#946800",
-    linkedinUrl: "https://www.linkedin.com/search/results/people/?keywords=Joachim%20Vandeuren",
+    accent: "#002aff",
+    linkedinUrl: "https://www.linkedin.com/in/joachim-vandeuren-88b44a456/",
     focus: "AI-gedreven zoeksystemen & frontend interactiviteit",
     bio: "Cursist Full stack & AI automation developer aan SyntraPXL. Combineert frontend-ontwikkeling met semantische zoektechnieken om complexe AI-informatie doorzoekbaar en begrijpelijk te maken.",
     contributions: [
