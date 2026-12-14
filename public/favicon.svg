@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22262D" />
+      <stop offset="100%" stop-color="#12151B" />
+    </linearGradient>
+    <linearGradient id="doomArc" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#C8190B" />
+      <stop offset="45%" stop-color="#FF3521" />
+      <stop offset="100%" stop-color="#FF6253" />
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="64" height="64" rx="14" fill="url(#bg)" />
+  <rect x="1.25" y="1.25" width="61.5" height="61.5" rx="12.75" fill="none" stroke="#343943" stroke-width="1.5" />
+
+  <!-- Deep inner dial face -->
+  <circle cx="32" cy="32" r="24.5" fill="#12151B" />
+
+  <!-- Subtle p(doom) countdown sweep toward midnight -->
+  <path d="M 32.00 32.00 L 18.76 19.22 A 18.40 18.40 0 0 1 32.00 13.60 Z" fill="#FF3521" opacity="0.22" />
+
+  <!-- Competing-Risks 4-segment bezel: Regie 35%, Mierenhoop 18%, p(zoo) 22%, p(doom) 25% -->
+  <path d="M 34.99 10.71 A 21.50 21.50 0 0 1 50.43 43.07" fill="none" stroke="#009B48" stroke-width="6.8" stroke-linecap="butt" />
+  <path d="M 48.94 45.24 A 21.50 21.50 0 0 1 29.75 53.38" fill="none" stroke="#4E5460" stroke-width="6.8" stroke-linecap="butt" />
+  <path d="M 27.16 52.95 A 21.50 21.50 0 0 1 10.62 34.25" fill="none" stroke="#FBBA00" stroke-width="6.8" stroke-linecap="butt" />
+  <path d="M 10.50 31.62 A 21.50 21.50 0 0 1 29.01 10.71" fill="none" stroke="url(#doomArc)" stroke-width="6.8" stroke-linecap="butt" />
+
+  <!-- 12 o'clock midnight reference marker (flush with bezel 7.1..13.9) -->
+  <rect x="30.5" y="7.1" width="3.0" height="6.8" rx="0.8" fill="#FFFFFF" />
+
+  <!-- Doomsday clock hands -->
+  <line x1="32" y1="32" x2="32.00" y2="21.20" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" />
+  <line x1="32" y1="32" x2="21.07" y2="21.44" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+
+  <!-- Signal-red center pivot hub -->
+  <circle cx="32" cy="32" r="4.5" fill="#FF3521" />
+  <circle cx="32" cy="32" r="1.75" fill="#12151B" />
+</svg>

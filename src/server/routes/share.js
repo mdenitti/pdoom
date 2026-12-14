@@ -141,6 +141,8 @@ export function createShareRouter({ db }) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeXml(title)}</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
   <meta name="description" content="${escapeXml(description)}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="p-doom.be · SyntraPXL">
