@@ -14,7 +14,10 @@ const CONSENT_KEY = "pdoom_analytics_consent"; // "granted" | "denied"
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", ""]);
 const SCROLL_MARKS = [25, 50, 75, 100];
 
-let gtagLoaded = false;
+const GA_DISABLE_KEY = `ga-disable-${GA_MEASUREMENT_ID}`;
+
+let gtagLoaded = false; // script + config zijn eenmalig ingeladen
+let analyticsEnabled = false; // huidige toestemming in deze pagina
 let scrollMarksSent = new Set();
 let scrollTicking = false;
 
@@ -55,11 +58,17 @@ function ensureGtagStub() {
   }
 }
 
-function loadGtag() {
-  if (gtagLoaded || !isTrackingHost()) return;
-  gtagLoaded = true;
+function enableAnalytics() {
+  if (!isTrackingHost()) return;
+  analyticsEnabled = true;
+  // Een eerdere weigering in deze pagina zette GA volledig uit; terug aanzetten.
+  window[GA_DISABLE_KEY] = false;
   ensureGtagStub();
+  // Bij elke aanvaarding opnieuw "granted" sturen, ook als gtag al geladen is.
   window.gtag("consent", "update", { analytics_storage: "granted" });
+
+  if (gtagLoaded) return;
+  gtagLoaded = true;
   window.gtag("js", new Date());
   window.gtag("config", GA_MEASUREMENT_ID);
 
@@ -67,6 +76,17 @@ function loadGtag() {
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
   document.head.appendChild(s);
+}
+
+function disableAnalytics() {
+  analyticsEnabled = false;
+  if (!gtagLoaded) return;
+  // ga-disable stopt elke hit naar GA, ook de automatische page_views van de
+  // verbeterde meting. Enkel analytics_storage op denied zetten volstaat niet:
+  // dan kan GA nog cookieloze pings sturen.
+  window[GA_DISABLE_KEY] = true;
+  window.gtag("consent", "update", { analytics_storage: "denied" });
+  clearGaCookies();
 }
 
 function clearGaCookies() {
@@ -87,7 +107,7 @@ function clearGaCookies() {
  * Stuur een GA4-event, enkel als er toestemming is.
  */
 export function track(eventName, params = {}) {
-  if (!gtagLoaded || typeof window.gtag !== "function") return;
+  if (!analyticsEnabled || typeof window.gtag !== "function") return;
   window.gtag("event", eventName, params);
 }
 
@@ -103,10 +123,9 @@ function setConsent(granted) {
   writeConsent(granted ? "granted" : "denied");
   hideBanner();
   if (granted) {
-    loadGtag();
-  } else if (gtagLoaded) {
-    window.gtag("consent", "update", { analytics_storage: "denied" });
-    clearGaCookies();
+    enableAnalytics();
+  } else {
+    disableAnalytics();
   }
 }
 
@@ -170,6 +189,9 @@ function handleLinkClick(e) {
 
 function checkScrollDepth() {
   scrollTicking = false;
+  // Zonder toestemming geen mijlpalen afvinken, anders gaan ze verloren voor
+  // een bezoeker die pas na het scrollen aanvaardt.
+  if (!analyticsEnabled) return;
   const doc = document.documentElement;
   const scrollable = doc.scrollHeight - window.innerHeight;
   const pct = scrollable <= 0 ? 100 : Math.round((window.scrollY / scrollable) * 100);
@@ -203,7 +225,7 @@ export function initAnalytics() {
 
   const consent = readConsent();
   if (consent === "granted") {
-    loadGtag();
+    enableAnalytics();
   } else if (consent !== "denied") {
     showConsentBanner();
   }
