@@ -1,11 +1,36 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import { computeLiveState } from "../services/snapshot-service.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.resolve(__dirname, "../../..");
 
 const NUANCE_LABELS = Object.freeze({
   regie: "Menselijke Regie",
   zoo: "De Gouden Kooi p(zoo)",
   mier: "De Mierenhoop"
 });
+
+const SOCIAL_CRAWLER_RE = /(facebookexternalhit|facebot|linkedinbot|whatsapp|twitterbot|slackbot|discordbot|telegrambot|applebot|pinterest|skypeuripreview|embedly|quora link preview|vkshare|outbrain|googlebot|bingbot|crawler|spider|preview|\bbot\b)/i;
+
+function isSocialCrawler(userAgent) {
+  return SOCIAL_CRAWLER_RE.test(String(userAgent || ""));
+}
+
+function readDefaultOgPng() {
+  const candidates = [
+    path.join(PROJECT_ROOT, "public/og-image.png"),
+    path.join(PROJECT_ROOT, "dist/og-image.png")
+  ];
+  for (const filePath of candidates) {
+    if (fs.existsSync(filePath)) {
+      return fs.readFileSync(filePath);
+    }
+  }
+  return null;
+}
 
 function escapeXml(str) {
   return String(str || "")
@@ -28,10 +53,24 @@ function normalizeNuanceParam(vote, raw) {
 }
 
 /**
- * Create Express router for Open Graph social share HTML and SyntraPXL SVG preview cards.
+ * Create Express router for Open Graph social share HTML and SyntraPXL PNG/SVG preview cards.
  */
 export function createShareRouter({ db }) {
   const router = express.Router();
+
+  router.get("/share/:vote/og.png", (req, res) => {
+    const vote = normalizeVoteParam(req.params.vote);
+    if (!vote) {
+      return res.status(404).type("text/plain").send("Ongeldige stemkeuze.");
+    }
+    const png = readDefaultOgPng();
+    if (!png) {
+      return res.status(404).type("text/plain").send("Open Graph PNG niet gevonden.");
+    }
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader("Cache-Control", "public, max-age=300");
+    return res.send(png);
+  });
 
   router.get("/share/:vote/og.svg", (req, res) => {
     const vote = normalizeVoteParam(req.params.vote);
@@ -131,9 +170,14 @@ export function createShareRouter({ db }) {
     const targetPath = `/stem/${encodeURIComponent(state.group.slug)}`;
     const ogImageQuery = new URLSearchParams({ group: state.group.slug });
     if (nuance) ogImageQuery.set("nuance", nuance);
-    const ogImageUrl = `${baseUrl}/share/${vote}/og.svg?${ogImageQuery.toString()}`;
+    const ogImageUrl = `${baseUrl}/share/${vote}/og.png?${ogImageQuery.toString()}`;
     const canonicalUrl = `${baseUrl}/share/${vote}?${ogImageQuery.toString()}`;
     const accent = isJa ? "#FF3521" : "#009B48";
+    const crawler = isSocialCrawler(req.get("user-agent") || "");
+    const metaRefresh = crawler
+      ? ""
+      : `\n  <meta http-equiv="refresh" content="0;url=${escapeXml(targetPath)}">`;
+    const ogImageAlt = `p-doom.be I VOTED (${vote.toUpperCase()}) deelkaart`;
 
     const html = `<!doctype html>
 <html lang="nl">
@@ -141,30 +185,34 @@ export function createShareRouter({ db }) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeXml(title)}</title>
+  <link rel="canonical" href="${escapeXml(canonicalUrl)}">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <meta name="description" content="${escapeXml(description)}">
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="nl_BE">
   <meta property="og:site_name" content="p-doom.be · SyntraPXL">
   <meta property="og:title" content="${escapeXml(title)}">
   <meta property="og:description" content="${escapeXml(description)}">
   <meta property="og:url" content="${escapeXml(canonicalUrl)}">
   <meta property="og:image" content="${escapeXml(ogImageUrl)}">
-  <meta property="og:image:type" content="image/svg+xml">
+  <meta property="og:image:secure_url" content="${escapeXml(ogImageUrl)}">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escapeXml(ogImageAlt)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeXml(title)}">
   <meta name="twitter:description" content="${escapeXml(description)}">
   <meta name="twitter:image" content="${escapeXml(ogImageUrl)}">
-  <meta http-equiv="refresh" content="0;url=${escapeXml(targetPath)}">
+  <meta name="twitter:image:alt" content="${escapeXml(ogImageAlt)}">${metaRefresh}
   <style>
     body { margin: 0; font-family: Lato, Arial, sans-serif; background: #22262D; color: #FFFFFF; display: grid; place-items: center; min-height: 100vh; padding: 24px; }
-    .card { max-width: 620px; background: #1A1D22; border-radius: 28px; padding: 32px; border: 1px solid #4E5460; }
-    .badge { display: inline-block; background: ${accent}; color: #FFFFFF; font-weight: 700; border-radius: 999px; padding: 6px 14px; font-size: 13px; letter-spacing: 0.08em; }
+    .card { max-width: 620px; background: #1A1D22; border-radius: 16px; padding: 32px; border: 1px solid #4E5460; }
+    .badge { display: inline-block; background: ${accent}; color: #FFFFFF; font-weight: 700; border-radius: 6px; padding: 6px 14px; font-size: 13px; letter-spacing: 0.08em; }
     h1 { margin: 16px 0 8px; font-size: 28px; line-height: 1.2; }
     p { color: #BFBFBF; line-height: 1.5; margin: 0 0 20px; }
-    a.btn { display: inline-block; background: #FF3521; color: #FFFFFF; text-decoration: none; font-weight: 700; padding: 12px 22px; border-radius: 999px; }
+    a.btn { display: inline-block; background: #FF3521; color: #FFFFFF; text-decoration: none; font-weight: 700; padding: 12px 22px; border-radius: 8px; }
   </style>
 </head>
 <body>
@@ -178,6 +226,7 @@ export function createShareRouter({ db }) {
 </html>`;
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Vary", "User-Agent");
     return res.send(html);
   });
 

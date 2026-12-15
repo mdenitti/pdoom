@@ -162,15 +162,34 @@ test("p-doom.be HTTP API, Voting, Open Graph Share, and Admin integration suite"
     assert.equal(groupRes.data.group.prior_n0, 30);
   });
 
-  await t.test("GET /share/ja and /share/ja/og.svg return valid OG HTML and 1200x630 SyntraPXL SVG", async () => {
-    const htmlRes = await fetch(`${baseUrl}/share/ja?nuance=zoo&group=algemeen`);
-    assert.equal(htmlRes.status, 200);
-    assert.match(htmlRes.headers.get("content-type") || "", /text\/html/i);
-    const html = await htmlRes.text();
-    assert.match(html, /<meta property="og:title" content="[^"]+"/i);
-    assert.match(html, /<meta property="og:image" content="[^"]+\/share\/ja\/og\.svg\?group=algemeen"/i);
-    assert.ok(!/\u2014/.test(html), "Share HTML must not contain em dashes");
-    assert.ok(!PURPLE_HEX_RE.test(html), "Share HTML must not contain purple hex codes");
+  await t.test("GET /share/ja, /share/ja/og.png, and /share/ja/og.svg return valid OG HTML, 1200x630 PNG, and SVG", async () => {
+    const crawlerRes = await fetch(`${baseUrl}/share/ja?nuance=zoo&group=algemeen`, {
+      headers: { "User-Agent": "facebookexternalhit/1.1" }
+    });
+    assert.equal(crawlerRes.status, 200);
+    assert.match(crawlerRes.headers.get("content-type") || "", /text\/html/i);
+    const crawlerHtml = await crawlerRes.text();
+    assert.match(crawlerHtml, /<meta property="og:title" content="[^"]+"/i);
+    assert.match(crawlerHtml, /<meta property="og:image" content="[^"]+\/share\/ja\/og\.png\?group=algemeen"/i);
+    assert.match(crawlerHtml, /<meta property="og:image:type" content="image\/png"/i);
+    assert.ok(!/http-equiv="refresh"/i.test(crawlerHtml), "Social crawlers must not receive meta refresh redirect");
+    assert.ok(!/\u2014/.test(crawlerHtml), "Share HTML must not contain em dashes");
+    assert.ok(!PURPLE_HEX_RE.test(crawlerHtml), "Share HTML must not contain purple hex codes");
+
+    const browserRes = await fetch(`${baseUrl}/share/ja?group=algemeen`, {
+      headers: { "User-Agent": "Mozilla/5.0" }
+    });
+    assert.equal(browserRes.status, 200);
+    const browserHtml = await browserRes.text();
+    assert.match(browserHtml, /<meta http-equiv="refresh" content="0;url=\/stem\/algemeen"/i);
+
+    const pngRes = await fetch(`${baseUrl}/share/ja/og.png?group=algemeen`);
+    assert.equal(pngRes.status, 200);
+    assert.match(pngRes.headers.get("content-type") || "", /image\/png/i);
+    const pngBuf = Buffer.from(await pngRes.arrayBuffer());
+    assert.deepEqual(pngBuf.subarray(0, 8), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    assert.equal(pngBuf.readUInt32BE(16), 1200);
+    assert.equal(pngBuf.readUInt32BE(20), 630);
 
     const svgRes = await fetch(`${baseUrl}/share/ja/og.svg?group=algemeen`);
     assert.equal(svgRes.status, 200);

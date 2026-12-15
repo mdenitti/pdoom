@@ -98,6 +98,301 @@ function pdoom_clamp_delta(mixed $val): float
     return round(max(-0.5, min(0.5, (float) $val)) * 100.0) / 100.0;
 }
 
+function pdoom_is_social_crawler(string $userAgent): bool
+{
+    if ($userAgent === '') {
+        return false;
+    }
+    return preg_match(
+        '/(facebookexternalhit|facebot|linkedinbot|whatsapp|twitterbot|slackbot|discordbot|telegrambot|applebot|pinterest|skypeuripreview|embedly|quora link preview|vkshare|outbrain|googlebot|bingbot|crawler|spider|preview|\bbot\b)/i',
+        $userAgent
+    ) === 1;
+}
+
+function pdoom_find_ttf_font(string $role): ?string
+{
+    $appFontsDir = dirname(__DIR__) . '/fonts';
+    $map = [
+        'condensed' => [
+            $appFontsDir . '/DejaVuSansCondensed-Bold.ttf',
+            '/usr/share/fonts/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf',
+            '/usr/share/fonts/fonts/truetype/liberation2/LiberationSans-Bold.ttf',
+            '/System/Library/Fonts/Supplemental/Arial Narrow Bold.ttf',
+            '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
+        ],
+        'bold' => [
+            $appFontsDir . '/LiberationSans-Bold.ttf',
+            '/usr/share/fonts/fonts/truetype/liberation2/LiberationSans-Bold.ttf',
+            '/usr/share/fonts/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+            '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
+        ],
+        'regular' => [
+            $appFontsDir . '/LiberationSans-Regular.ttf',
+            '/usr/share/fonts/fonts/truetype/liberation2/LiberationSans-Regular.ttf',
+            '/usr/share/fonts/fonts/truetype/dejavu/DejaVuSans.ttf',
+            '/System/Library/Fonts/Supplemental/Arial.ttf',
+        ],
+        'mono' => [
+            $appFontsDir . '/LiberationMono-Bold.ttf',
+            '/usr/share/fonts/fonts/truetype/liberation2/LiberationMono-Bold.ttf',
+            '/usr/share/fonts/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf',
+            '/System/Library/Fonts/Supplemental/Andale Mono.ttf',
+        ],
+    ];
+    foreach ($map[$role] ?? [] as $path) {
+        if (@is_file($path) && @is_readable($path)) {
+            return $path;
+        }
+    }
+    return null;
+}
+
+function pdoom_gd_rounded_rect(
+    $img,
+    int $x,
+    int $y,
+    int $w,
+    int $h,
+    int $r,
+    int $fillColor,
+    ?int $strokeColor = null,
+    int $strokeWidth = 0
+): void {
+    $r = min($r, (int) floor($w / 2), (int) floor($h / 2));
+    if ($r <= 0) {
+        imagefilledrectangle($img, $x, $y, $x + $w, $y + $h, $fillColor);
+        if ($strokeColor !== null && $strokeWidth > 0) {
+            imagesetthickness($img, $strokeWidth);
+            imagerectangle($img, $x, $y, $x + $w, $y + $h, $strokeColor);
+            imagesetthickness($img, 1);
+        }
+        return;
+    }
+
+    imagefilledrectangle($img, $x + $r, $y, $x + $w - $r, $y + $h, $fillColor);
+    imagefilledrectangle($img, $x, $y + $r, $x + $w, $y + $h - $r, $fillColor);
+
+    $d = $r * 2;
+    imagefilledellipse($img, $x + $r, $y + $r, $d, $d, $fillColor);
+    imagefilledellipse($img, $x + $w - $r, $y + $r, $d, $d, $fillColor);
+    imagefilledellipse($img, $x + $r, $y + $h - $r, $d, $d, $fillColor);
+    imagefilledellipse($img, $x + $w - $r, $y + $h - $r, $d, $d, $fillColor);
+
+    if ($strokeColor !== null && $strokeWidth > 0) {
+        imagesetthickness($img, $strokeWidth);
+        imageline($img, $x + $r, $y, $x + $w - $r, $y, $strokeColor);
+        imageline($img, $x + $r, $y + $h, $x + $w - $r, $y + $h, $strokeColor);
+        imageline($img, $x, $y + $r, $x, $y + $h - $r, $strokeColor);
+        imageline($img, $x + $w, $y + $r, $x + $w, $y + $h - $r, $strokeColor);
+        imagearc($img, $x + $r, $y + $r, $d, $d, 180, 270, $strokeColor);
+        imagearc($img, $x + $w - $r, $y + $r, $d, $d, 270, 360, $strokeColor);
+        imagearc($img, $x + $w - $r, $y + $h - $r, $d, $d, 0, 90, $strokeColor);
+        imagearc($img, $x + $r, $y + $h - $r, $d, $d, 90, 180, $strokeColor);
+        imagesetthickness($img, 1);
+    }
+}
+
+function pdoom_gd_fit_text_size(string $font, float $startSize, float $minSize, int $maxWidth, string $text): float
+{
+    $size = $startSize;
+    while ($size > $minSize) {
+        $box = @imagettfbbox($size, 0, $font, $text);
+        if ($box === false) {
+            break;
+        }
+        $width = $box[2] - $box[0];
+        if ($width <= $maxWidth) {
+            return $size;
+        }
+        $size -= 2.0;
+    }
+    return $minSize;
+}
+
+function pdoom_render_share_og_png(string $vote, ?string $nuance, array $state): ?string
+{
+    if (!extension_loaded('gd') || !function_exists('imagecreatetruecolor') || !function_exists('imagettftext')) {
+        return null;
+    }
+
+    $fontCondensed = pdoom_find_ttf_font('condensed');
+    $fontBold = pdoom_find_ttf_font('bold');
+    $fontRegular = pdoom_find_ttf_font('regular');
+    $fontMono = pdoom_find_ttf_font('mono');
+    if (!$fontCondensed || !$fontBold || !$fontRegular || !$fontMono) {
+        return null;
+    }
+
+    try {
+        $nuanceMap = [
+            'regie' => 'Menselijke Regie',
+            'zoo' => 'De Gouden Kooi p(zoo)',
+            'mier' => 'De Mierenhoop',
+        ];
+        $isJa = $vote === 'ja';
+        $choiceHex = $isJa ? '#FF3521' : '#009B48';
+        $choiceHeadline = $isJa ? 'JA, AI WORDT HET EINDE' : 'NEE, DE MENS OVERLEEFT';
+        $nuanceLine = ($nuance && isset($nuanceMap[$nuance]))
+            ? 'Scenario: ' . $nuanceMap[$nuance]
+            : ($isJa ? 'Stem uitgebracht voor p(doom)' : 'Stem uitgebracht voor overleving');
+
+        $t50Text = number_format((float) $state['bayes']['t50'], 2, '.', '') . ' JAAR';
+        $pDoomNews = number_format((float) $state['cox']['probs']['doom'] * 100, 1, '.', '') . '%';
+        $pDoomBayes = number_format((float) $state['bayes']['probs']['doom'] * 100, 1, '.', '') . '%';
+        $jaPct = number_format((float) $state['votes']['ja_pct'], 1, '.', '') . '%';
+        $neePct = number_format((float) $state['votes']['nee_pct'], 1, '.', '') . '%';
+        $totalVotes = (int) $state['votes']['total'];
+        $groupTitle = mb_strimwidth((string) ($state['group']['title'] ?? 'Algemeen Publiek'), 0, 48, '...', 'UTF-8');
+        $statusLabel = (string) ($state['cox']['govLevel']['shortLabel'] ?? 'ACTIEF');
+        $statusCode = (string) ($state['cox']['govLevel']['code'] ?? 'green');
+
+        $scale = 2;
+        $W = 1200 * $scale;
+        $H = 630 * $scale;
+        $img = imagecreatetruecolor($W, $H);
+        if (!$img) {
+            return null;
+        }
+        imagealphablending($img, true);
+        imagesavealpha($img, true);
+
+        $alloc = static function (string $hex) use ($img): int {
+            $hex = ltrim($hex, '#');
+            return imagecolorallocate(
+                $img,
+                hexdec(substr($hex, 0, 2)),
+                hexdec(substr($hex, 2, 2)),
+                hexdec(substr($hex, 4, 2))
+            );
+        };
+
+        $cBg = $alloc('#22262D');
+        $cDark = $alloc('#1A1D22');
+        $cBorder = $alloc('#4E5460');
+        $cWhite = $alloc('#FFFFFF');
+        $cMuted = $alloc('#BFBFBF');
+        $cYellow = $alloc('#FBBA00');
+        $cRed = $alloc('#FF3521');
+        $cCrimson = $alloc('#920000');
+        $cChoice = $alloc($choiceHex);
+        $cStatus = match ($statusCode) {
+            'red' => $cRed,
+            'orange' => $cYellow,
+            default => $alloc('#009B48'),
+        };
+
+        // Canvas background, top accent strip, bottom footer
+        imagefilledrectangle($img, 0, 0, $W, $H, $cBg);
+        imagefilledrectangle($img, 0, 0, $W, 14 * $scale, $cChoice);
+        imagefilledrectangle($img, 0, 556 * $scale, $W, $H, $cDark);
+
+        // Top badges (solid corners 8px, no pills)
+        $padX = 64 * $scale;
+        $topY = 54 * $scale;
+        pdoom_gd_rounded_rect($img, $padX, $topY, 184 * $scale, 46 * $scale, 8 * $scale, $cWhite);
+        imagefilledellipse($img, $padX + 26 * $scale, $topY + 23 * $scale, 16 * $scale, 16 * $scale, $cChoice);
+        imagettftext($img, 19 * $scale, 0, $padX + 46 * $scale, $topY + 32 * $scale, $cBg, $fontCondensed, 'I VOTED');
+
+        $statusText = 'STATUS: ' . $statusLabel;
+        $statusSize = pdoom_gd_fit_text_size($fontMono, 14 * $scale, 10 * $scale, 230 * $scale, $statusText);
+        $statusW = 248 * $scale;
+        $statusX = $padX + 202 * $scale;
+        pdoom_gd_rounded_rect($img, $statusX, $topY, $statusW, 46 * $scale, 8 * $scale, $cDark, $cStatus, 2 * $scale);
+        $sBox = imagettfbbox($statusSize, 0, $fontMono, $statusText);
+        $sTw = $sBox[2] - $sBox[0];
+        $sTh = $sBox[1] - $sBox[7];
+        imagettftext(
+            $img,
+            $statusSize,
+            0,
+            $statusX + (int) (($statusW - $sTw) / 2) - $sBox[0],
+            $topY + (int) ((46 * $scale + $sTh) / 2),
+            $cStatus,
+            $fontMono,
+            $statusText
+        );
+
+        // Eyebrow, headline, nuance
+        $eyebrowText = 'DE STEM VAN HET VOLK · ' . $groupTitle;
+        $eyebrowSize = pdoom_gd_fit_text_size($fontBold, 19 * $scale, 13 * $scale, 1072 * $scale, $eyebrowText);
+        imagettftext($img, $eyebrowSize, 0, $padX, 160 * $scale, $cMuted, $fontBold, $eyebrowText);
+
+        $headSize = pdoom_gd_fit_text_size($fontCondensed, 52 * $scale, 34 * $scale, 1072 * $scale, $choiceHeadline);
+        imagettftext($img, $headSize, 0, $padX, 240 * $scale, $cChoice, $fontCondensed, $choiceHeadline);
+
+        $nuanceSize = pdoom_gd_fit_text_size($fontRegular, 21 * $scale, 15 * $scale, 1072 * $scale, $nuanceLine);
+        imagettftext($img, $nuanceSize, 0, $padX, 294 * $scale, $cWhite, $fontRegular, $nuanceLine);
+
+        // 3 stat cards
+        $cardsY = 342 * $scale;
+        $cardH = 166 * $scale;
+        $c1W = 336 * $scale;
+        $c2X = $padX + 364 * $scale;
+        $c2W = 336 * $scale;
+        $c3X = $padX + 728 * $scale;
+        $c3W = 344 * $scale;
+        $innerPad = 26 * $scale;
+
+        // Card 1: T50
+        pdoom_gd_rounded_rect($img, $padX, $cardsY, $c1W, $cardH, 16 * $scale, $cDark, $cBorder, 2 * $scale);
+        imagettftext($img, 13 * $scale, 0, $padX + $innerPad, $cardsY + 38 * $scale, $cMuted, $fontBold, 'LIVE AFTELKLOK T50');
+        $t50Size = pdoom_gd_fit_text_size($fontCondensed, 38 * $scale, 24 * $scale, $c1W - 2 * $innerPad, $t50Text);
+        imagettftext($img, $t50Size, 0, $padX + $innerPad, $cardsY + 98 * $scale, $cWhite, $fontCondensed, $t50Text);
+        $sub1 = 'Met publieksstemmen (N=' . $totalVotes . ')';
+        $sub1Size = pdoom_gd_fit_text_size($fontMono, 12.5 * $scale, 9.5 * $scale, $c1W - 2 * $innerPad, $sub1);
+        imagettftext($img, $sub1Size, 0, $padX + $innerPad, $cardsY + 138 * $scale, $cYellow, $fontMono, $sub1);
+
+        // Card 2: p(doom)
+        pdoom_gd_rounded_rect($img, $c2X, $cardsY, $c2W, $cardH, 16 * $scale, $cDark, $cBorder, 2 * $scale);
+        imagettftext($img, 13 * $scale, 0, $c2X + $innerPad, $cardsY + 38 * $scale, $cMuted, $fontBold, 'P(DOOM) VERGELIJKING');
+        $val2 = $pDoomBayes . ' Volk+Nieuws';
+        $val2Size = pdoom_gd_fit_text_size($fontCondensed, 31 * $scale, 20 * $scale, $c2W - 2 * $innerPad, $val2);
+        imagettftext($img, $val2Size, 0, $c2X + $innerPad, $cardsY + 96 * $scale, $cRed, $fontCondensed, $val2);
+        $sub2 = 'Puur nieuwsmodel: ' . $pDoomNews;
+        $sub2Size = pdoom_gd_fit_text_size($fontMono, 12.5 * $scale, 9.5 * $scale, $c2W - 2 * $innerPad, $sub2);
+        imagettftext($img, $sub2Size, 0, $c2X + $innerPad, $cardsY + 138 * $scale, $cMuted, $fontMono, $sub2);
+
+        // Card 3: Huidige stemstand
+        pdoom_gd_rounded_rect($img, $c3X, $cardsY, $c3W, $cardH, 16 * $scale, $cCrimson);
+        imagettftext($img, 13 * $scale, 0, $c3X + $innerPad, $cardsY + 38 * $scale, $cWhite, $fontBold, 'HUIDIGE STEMSTAND');
+        $val3 = $jaPct . ' JA · ' . $neePct . ' NEE';
+        $val3Size = pdoom_gd_fit_text_size($fontCondensed, 31 * $scale, 18 * $scale, $c3W - 2 * $innerPad, $val3);
+        imagettftext($img, $val3Size, 0, $c3X + $innerPad, $cardsY + 96 * $scale, $cWhite, $fontCondensed, $val3);
+        imagettftext($img, 14 * $scale, 0, $c3X + $innerPad, $cardsY + 138 * $scale, $cWhite, $fontRegular, 'Scan of bezoek p-doom.be/stem');
+
+        // Footer
+        imagettftext($img, 17 * $scale, 0, $padX, 601 * $scale, $cWhite, $fontBold, 'p-doom.be');
+        imagettftext(
+            $img,
+            15.5 * $scale,
+            0,
+            $padX + 126 * $scale,
+            601 * $scale,
+            $cMuted,
+            $fontRegular,
+            '·  Initiatief van cursisten Full stack & AI automation developer · SyntraPXL'
+        );
+
+        $final = imagecreatetruecolor(1200, 630);
+        if (!$final) {
+            return null;
+        }
+        imagealphablending($final, false);
+        imagesavealpha($final, true);
+        imagecopyresampled($final, $img, 0, 0, 0, 0, 1200, 630, $W, $H);
+
+        ob_start();
+        $ok = imagepng($final, null, 6);
+        $bytes = ob_get_clean();
+        if (!$ok || !is_string($bytes) || $bytes === '') {
+            return null;
+        }
+        return $bytes;
+    } catch (Throwable) {
+        return null;
+    }
+}
+
 function pdoom_handle_request(array $config, string $logicalPath, string $method): bool
 {
     $db = pdoom_open_db($config['dbPath']);
@@ -652,6 +947,40 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
         }
 
         // ---------- Open Graph Social Share ----------
+        if ($method === 'GET' && preg_match('#^/share/(ja|nee)/og\.png$#i', $logicalPath, $m)) {
+            $vote = strtolower($m[1]);
+            $nuanceMap = [
+                'regie' => 'Menselijke Regie',
+                'zoo' => 'De Gouden Kooi p(zoo)',
+                'mier' => 'De Mierenhoop',
+            ];
+            $rawNuance = strtolower(trim((string) ($_GET['nuance'] ?? '')));
+            $nuance = ($vote === 'nee' && isset($nuanceMap[$rawNuance])) ? $rawNuance : null;
+            $groupSlug = trim((string) ($_GET['group'] ?? 'algemeen')) ?: 'algemeen';
+            $state = pdoom_compute_live_state($db, $groupSlug);
+
+            $pngBytes = pdoom_render_share_og_png($vote, $nuance, $state);
+            if ($pngBytes === null) {
+                $docRoot = rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
+                $fallbackPng = $docRoot !== '' ? $docRoot . '/og-image.png' : dirname(__DIR__) . '/public/og-image.png';
+                if (is_file($fallbackPng)) {
+                    $pngBytes = file_get_contents($fallbackPng) ?: null;
+                }
+            }
+
+            if ($pngBytes === null) {
+                http_response_code(500);
+                header('Content-Type: text/plain; charset=utf-8');
+                echo 'Open Graph PNG kon niet gegenereerd worden.';
+                return true;
+            }
+
+            header('Content-Type: image/png');
+            header('Cache-Control: public, max-age=300');
+            echo $pngBytes;
+            return true;
+        }
+
         if ($method === 'GET' && preg_match('#^/share/(ja|nee)/og\.svg$#i', $logicalPath, $m)) {
             $vote = strtolower($m[1]);
             $nuanceMap = [
@@ -749,35 +1078,46 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
                 $qArr['nuance'] = $nuance;
             }
             $qs = http_build_query($qArr);
-            $ogImageUrl = $baseUrl . '/share/' . $vote . '/og.svg?' . $qs;
+            $ogImageUrl = $baseUrl . '/share/' . $vote . '/og.png?' . $qs;
             $canonicalUrl = $baseUrl . '/share/' . $vote . '?' . $qs;
             $accent = $isJa ? '#FF3521' : '#009B48';
+            $isCrawler = pdoom_is_social_crawler((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+            $metaRefresh = $isCrawler
+                ? ''
+                : '<meta http-equiv="refresh" content="0;url=' . pdoom_escape_xml($targetPath) . '">';
+            $ogImageAlt = 'p-doom.be I VOTED (' . strtoupper($vote) . ') deelkaart';
 
             header('Content-Type: text/html; charset=utf-8');
+            header('Vary: User-Agent');
             echo '<!doctype html><html lang="nl"><head>'
                 . '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
                 . '<title>' . pdoom_escape_xml($title) . '</title>'
+                . '<link rel="canonical" href="' . pdoom_escape_xml($canonicalUrl) . '">'
                 . '<link rel="icon" type="image/svg+xml" href="/favicon.svg">'
                 . '<link rel="icon" href="/favicon.ico" sizes="any">'
                 . '<meta name="description" content="' . pdoom_escape_xml($description) . '">'
                 . '<meta property="og:type" content="website">'
+                . '<meta property="og:locale" content="nl_BE">'
                 . '<meta property="og:site_name" content="p-doom.be · SyntraPXL">'
                 . '<meta property="og:title" content="' . pdoom_escape_xml($title) . '">'
                 . '<meta property="og:description" content="' . pdoom_escape_xml($description) . '">'
                 . '<meta property="og:url" content="' . pdoom_escape_xml($canonicalUrl) . '">'
                 . '<meta property="og:image" content="' . pdoom_escape_xml($ogImageUrl) . '">'
-                . '<meta property="og:image:type" content="image/svg+xml">'
+                . '<meta property="og:image:secure_url" content="' . pdoom_escape_xml($ogImageUrl) . '">'
+                . '<meta property="og:image:type" content="image/png">'
                 . '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+                . '<meta property="og:image:alt" content="' . pdoom_escape_xml($ogImageAlt) . '">'
                 . '<meta name="twitter:card" content="summary_large_image">'
                 . '<meta name="twitter:title" content="' . pdoom_escape_xml($title) . '">'
                 . '<meta name="twitter:description" content="' . pdoom_escape_xml($description) . '">'
                 . '<meta name="twitter:image" content="' . pdoom_escape_xml($ogImageUrl) . '">'
-                . '<meta http-equiv="refresh" content="0;url=' . pdoom_escape_xml($targetPath) . '">'
+                . '<meta name="twitter:image:alt" content="' . pdoom_escape_xml($ogImageAlt) . '">'
+                . $metaRefresh
                 . '<style>body{margin:0;font-family:Lato,Arial,sans-serif;background:#22262D;color:#FFFFFF;display:grid;place-items:center;min-height:100vh;padding:24px;}'
-                . '.card{max-width:620px;background:#1A1D22;border-radius:28px;padding:32px;border:1px solid #4E5460;}'
-                . '.badge{display:inline-block;background:' . $accent . ';color:#FFFFFF;font-weight:700;border-radius:999px;padding:6px 14px;font-size:13px;letter-spacing:.08em;}'
+                . '.card{max-width:620px;background:#1A1D22;border-radius:16px;padding:32px;border:1px solid #4E5460;}'
+                . '.badge{display:inline-block;background:' . $accent . ';color:#FFFFFF;font-weight:700;border-radius:6px;padding:6px 14px;font-size:13px;letter-spacing:.08em;}'
                 . 'h1{margin:16px 0 8px;font-size:28px;line-height:1.2;}p{color:#BFBFBF;line-height:1.5;margin:0 0 20px;}'
-                . 'a.btn{display:inline-block;background:#FF3521;color:#FFFFFF;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;}</style>'
+                . 'a.btn{display:inline-block;background:#FF3521;color:#FFFFFF;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:8px;}</style>'
                 . '</head><body><main class="card">'
                 . '<span class="badge">I VOTED · ' . strtoupper($vote) . '</span>'
                 . '<h1>' . pdoom_escape_xml($voteLabel . $nuanceSuffix) . '</h1>'
