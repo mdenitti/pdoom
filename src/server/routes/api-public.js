@@ -85,7 +85,7 @@ export function createPublicRouter({ db, searchService }) {
         doom: Math.round(p.doom * 10000) / 10000
       },
       t50_years: Math.round(state.cox.t50 * 100) / 100,
-      governance_level: state.cox.govLevel?.level || state.cox.govLevel || null,
+      governance_level: state.cox.govLevel?.shortLabel || state.cox.govLevel?.code || null,
       drivers: state.drivers,
       counts: {
         events: state.counts?.events ?? 0,

@@ -509,7 +509,7 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
             }
         }
 
-        if ($method === 'GET' && $logicalPath === '/badge.svg') {
+        if (($method === 'GET' || $method === 'HEAD') && $logicalPath === '/badge.svg') {
             $state = pdoom_compute_live_state($db, 'algemeen');
             $doomPct = number_format(round(((float) $state['cox']['probs']['doom']) * 100.0, 1), 1, '.', '');
             $isDark = ($_GET['style'] ?? '') === 'dark';
@@ -523,6 +523,9 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
             http_response_code(200);
             header('Content-Type: image/svg+xml; charset=utf-8');
             header('Cache-Control: public, max-age=300');
+            if ($method === 'HEAD') {
+                exit;
+            }
             echo '<svg xmlns="http://www.w3.org/2000/svg" width="142" height="24" role="img" aria-label="' . $labelText . ': ' . $valueText . '">' . "\n"
                 . '  <title>' . $labelText . ': ' . $valueText . ' (p-doom.be)</title>' . "\n"
                 . '  <rect x="0.5" y="0.5" width="141" height="23" rx="4" fill="' . $bg . '" stroke="' . $border . '"/>' . "\n"
@@ -555,7 +558,7 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
             $p = $state['cox']['probs'];
             $govLevel = $state['cox']['govLevel'];
             if (is_array($govLevel)) {
-                $govLevel = $govLevel['level'] ?? null;
+                $govLevel = $govLevel['shortLabel'] ?? ($govLevel['code'] ?? null);
             }
 
             pdoom_json([
