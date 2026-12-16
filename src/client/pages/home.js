@@ -463,6 +463,10 @@ export async function renderHomePage(mainEl, { navigate, appState, query }) {
       }
       bindShareBoxEvents(shareMount, sharePayload);
     }
+
+    if (teaserHandle && typeof teaserHandle.update === "function") {
+      teaserHandle.update({ mode: activeMode, group: activeGroup, dashboard });
+    }
   }
 
   async function submitVote(choice, nuanceOverride, themeOverride) {
@@ -725,7 +729,8 @@ export async function renderHomePage(mainEl, { navigate, appState, query }) {
           navigate(`/motorkap?${qs.toString()}`);
         },
         mode: activeMode,
-        group: activeGroup
+        group: activeGroup,
+        dashboard
       });
     } catch {
       if (!destroyed && isDesktop3dViewport()) {

@@ -1,4 +1,3 @@
-import { computeCox, CURRENT_DRIVERS } from "../../shared/risk-engine.js";
 import { withBase } from "../base-path.js";
 import { createMotorkapScene } from "./motorkap-scene.js";
 
@@ -201,7 +200,7 @@ function escapeHtml(str) {
 /**
  * Mount the interactive 320px 3D Motorkap teaser card inside containerEl.
  */
-export function mountMotorkapTeaser(containerEl, { onOpenFull, mode = "news", group = "algemeen" } = {}) {
+export function mountMotorkapTeaser(containerEl, { onOpenFull, mode = "news", group = "algemeen", dashboard = null } = {}) {
   if (!containerEl) {
     throw new Error("mountMotorkapTeaser requires a container element.");
   }
@@ -212,8 +211,7 @@ export function mountMotorkapTeaser(containerEl, { onOpenFull, mode = "news", gr
   let currentGroup = group || "algemeen";
   let destroyed = false;
   let abortController = null;
-
-  const fallbackCox = computeCox(CURRENT_DRIVERS);
+  let lastPayload = dashboard || null;
 
   containerEl.innerHTML = "";
   const card = document.createElement("div");
@@ -230,11 +228,11 @@ export function mountMotorkapTeaser(containerEl, { onOpenFull, mode = "news", gr
         <span class="motorkap-teaser-dot ${currentMode === "bayes" ? "is-bayes" : ""}" data-role="mode-dot"></span>
         <span data-role="mode-label">${currentMode === "bayes" ? "+ Stem" : "Nieuwsmodel"}</span>
         <span class="motorkap-teaser-sep">·</span>
-        <span data-role="t50" title="T50: mediaan aantal jaar tot 50% kans op verlies van menselijke regie">T50 ${fallbackCox.t50.toFixed(2)}j</span>
+        <span data-role="t50" title="T50: mediaan aantal jaar tot 50% kans op verlies van menselijke regie">T50 --.-j</span>
         <span class="motorkap-teaser-sep">·</span>
-        <span data-role="lambda">Lambda ${fallbackCox.lambdaTotal.toFixed(4)}/j</span>
+        <span data-role="lambda">Lambda -.----/j</span>
         <span class="motorkap-teaser-sep">·</span>
-        <span data-role="events">9 gebeurtenissen</span>
+        <span data-role="events">... gebeurtenissen</span>
       </div>
     </div>
     <div class="motorkap-teaser-bottom">
@@ -303,12 +301,18 @@ export function mountMotorkapTeaser(containerEl, { onOpenFull, mode = "news", gr
   });
 
   function updateHud(payload) {
-    const active = (payload && payload.activeResult) || (currentMode === "bayes" && payload && payload.bayes) || (payload && payload.cox) || fallbackCox;
-    const t50Val = Number.isFinite(active.t50) ? active.t50 : fallbackCox.t50;
-    const lamVal = Number.isFinite(active.lambdaTotal) ? active.lambdaTotal : fallbackCox.lambdaTotal;
+    const active = payload
+      ? ((currentMode === "bayes" ? payload.bayes : payload.cox) || payload.activeResult)
+      : null;
+    const t50Val = active && Number.isFinite(active.t50) ? active.t50 : null;
+    const lamVal = active && Number.isFinite(active.lambdaTotal) ? active.lambdaTotal : null;
     const evtCount = payload && payload.stats && Number.isFinite(payload.stats.eventsCount)
       ? payload.stats.eventsCount
-      : (Array.isArray(payload && payload.beacons) ? payload.beacons.length : 9);
+      : payload && payload.counts && Number.isFinite(payload.counts.events)
+        ? payload.counts.events
+        : Array.isArray(payload && payload.beacons)
+          ? payload.beacons.length
+          : null;
 
     if (modeDotEl) {
       modeDotEl.className = "motorkap-teaser-dot" + (currentMode === "bayes" ? " is-bayes" : "");
@@ -317,13 +321,13 @@ export function mountMotorkapTeaser(containerEl, { onOpenFull, mode = "news", gr
       modeLabelEl.textContent = currentMode === "bayes" ? "+ Stem" : "Nieuwsmodel";
     }
     if (t50El) {
-      t50El.textContent = `T50 ${t50Val.toFixed(2)}j`;
+      t50El.textContent = t50Val !== null ? `T50 ${t50Val.toFixed(2)}j` : "T50 --.-j";
     }
     if (lambdaEl) {
-      lambdaEl.textContent = `Lambda ${lamVal.toFixed(4)}/j`;
+      lambdaEl.textContent = lamVal !== null ? `Lambda ${lamVal.toFixed(4)}/j` : "Lambda -.----/j";
     }
     if (eventsEl) {
-      eventsEl.textContent = `${evtCount} gebeurtenissen`;
+      eventsEl.textContent = evtCount !== null ? `${evtCount} gebeurtenissen` : "... gebeurtenissen";
     }
   }
 
@@ -340,12 +344,17 @@ export function mountMotorkapTeaser(containerEl, { onOpenFull, mode = "news", gr
       if (!res.ok) return;
       const payload = await res.json();
       if (destroyed) return;
+      lastPayload = payload;
       sceneCtrl.setMode(currentMode);
       sceneCtrl.setData(payload);
       updateHud(payload);
     } catch (_err) {
-      // Keep fallback render smoothly without throwing
+      // Keep last known live payload (or neutral loading state) without throwing
     }
+  }
+
+  if (lastPayload) {
+    updateHud(lastPayload);
   }
 
   // Pause GPU loop automatically when scrolled offscreen
@@ -365,15 +374,22 @@ export function mountMotorkapTeaser(containerEl, { onOpenFull, mode = "news", gr
   fetchData();
 
   return {
-    update({ mode: nextMode, group: nextGroup } = {}) {
+    update({ mode: nextMode, group: nextGroup, dashboard: nextDashboard } = {}) {
       if (destroyed) return;
       const normalizedMode = nextMode ? (nextMode === "bayes" ? "bayes" : "news") : currentMode;
       const normalizedGroup = nextGroup || currentGroup;
       const changed = normalizedMode !== currentMode || normalizedGroup !== currentGroup;
       currentMode = normalizedMode;
       currentGroup = normalizedGroup;
+      if (nextDashboard) {
+        lastPayload = {
+          ...(lastPayload || {}),
+          ...nextDashboard,
+          activeResult: currentMode === "bayes" ? nextDashboard.bayes : nextDashboard.cox
+        };
+      }
       sceneCtrl.setMode(currentMode);
-      updateHud(null);
+      updateHud(lastPayload);
       if (changed) {
         fetchData();
       }
