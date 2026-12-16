@@ -58,6 +58,7 @@ export function loadConfig(overrides = {}) {
   return {
     port: parseNum(overrides.port ?? env.PORT, 3001),
     dbPath: overrides.dbPath ?? (env.DB_PATH || "./data/pdoom.sqlite"),
+    siteUrl: String(overrides.siteUrl ?? (env.SITE_URL || "https://p-doom.be")).replace(/\/+$/, ""),
     adminPassword: overrides.adminPassword ?? (env.ADMIN_PASSWORD || "syntrapxl-admin"),
     sessionSecret: overrides.sessionSecret ?? (env.SESSION_SECRET || "change-me-in-production"),
     openrouterApiKey: overrides.openrouterApiKey ?? (env.OPENROUTER_API_KEY || ""),

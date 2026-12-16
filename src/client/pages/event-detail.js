@@ -53,6 +53,9 @@ export async function renderEventDetailPage(mainEl, { params }) {
   }
 
   const ev = detail.event || detail;
+  if (typeof document !== "undefined" && ev.title_nl) {
+    document.title = `${ev.title_nl} · p-doom.be`;
+  }
   const articles = Array.isArray(detail.articles) ? detail.articles : [];
   const assessments = Array.isArray(detail.assessments) ? [...detail.assessments].sort((a, b) => a.run_index - b.run_index) : [];
 

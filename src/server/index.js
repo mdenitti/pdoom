@@ -9,6 +9,7 @@ import { startScheduler } from "./pipeline/scheduler.js";
 import { createAdminRouter } from "./routes/api-admin.js";
 import { createPublicRouter } from "./routes/api-public.js";
 import { createVotesRouter } from "./routes/api-votes.js";
+import { createSeoRouter, injectSpaSeo, resolveSpaSeo } from "./routes/seo.js";
 import { createShareRouter } from "./routes/share.js";
 import { createSearchService } from "./search/search-service.js";
 import { parseCookies } from "./services/admin-auth.js";
@@ -44,6 +45,7 @@ export function createApp({ dbPath, config, enableScheduler = false } = {}) {
   app.use(createVotesRouter({ db }));
   app.use(createAdminRouter({ db, config: resolvedConfig, searchService }));
   app.use(createShareRouter({ db }));
+  app.use(createSeoRouter({ db, config: resolvedConfig }));
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "API-endpoint niet gevonden." });
@@ -55,11 +57,18 @@ export function createApp({ dbPath, config, enableScheduler = false } = {}) {
   }
 
   app.use((req, res, next) => {
-    if (req.method !== "GET") return next();
+    if (req.method !== "GET" && req.method !== "HEAD") return next();
     if (req.path.startsWith("/api/") || req.path === "/api") return next();
     if (req.path.startsWith("/share/") || req.path === "/share") return next();
     if (!fs.existsSync(indexHtmlPath)) return next();
-    return res.sendFile(indexHtmlPath);
+    const rawHtml = fs.readFileSync(indexHtmlPath, "utf8");
+    const meta = resolveSpaSeo(req.path, db, resolvedConfig.siteUrl);
+    const rendered = injectSpaSeo(rawHtml, meta);
+    res.status(meta.status || 200).type("html");
+    if (req.method === "HEAD") {
+      return res.end();
+    }
+    return res.send(rendered);
   });
 
   app.use((err, _req, res, _next) => {

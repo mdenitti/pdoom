@@ -8,6 +8,7 @@ require_once __DIR__ . '/snapshot.php';
 require_once __DIR__ . '/search.php';
 require_once __DIR__ . '/voting.php';
 require_once __DIR__ . '/pipeline.php';
+require_once __DIR__ . '/seo.php';
 
 function pdoom_json(mixed $data, int $status = 200): never
 {
@@ -400,6 +401,39 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
     $cookiePath = $config['basePath'] !== '' ? $config['basePath'] : '/';
 
     try {
+        // ---------- Dynamic SEO: Sitemap & Robots ----------
+        if (in_array($method, ['GET', 'HEAD'], true) && $logicalPath === '/sitemap.xml') {
+            $xml = pdoom_render_sitemap_xml($db, $config);
+            $etag = '"' . substr(hash('sha256', $xml), 0, 24) . '"';
+            $ifNoneMatch = trim((string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? ''));
+            if ($ifNoneMatch !== '') {
+                $normalizedInm = preg_replace('/^W\//', '', $ifNoneMatch);
+                if ($normalizedInm === $etag) {
+                    http_response_code(304);
+                    header('ETag: ' . $etag);
+                    header('Cache-Control: public, max-age=600');
+                    return true;
+                }
+            }
+            header('Content-Type: application/xml; charset=utf-8');
+            header('Cache-Control: public, max-age=600');
+            header('ETag: ' . $etag);
+            header('X-Content-Type-Options: nosniff');
+            if ($method !== 'HEAD') {
+                echo $xml;
+            }
+            return true;
+        }
+
+        if (in_array($method, ['GET', 'HEAD'], true) && $logicalPath === '/robots.txt') {
+            header('Content-Type: text/plain; charset=utf-8');
+            header('Cache-Control: public, max-age=3600');
+            if ($method !== 'HEAD') {
+                echo pdoom_render_robots_txt($config);
+            }
+            return true;
+        }
+
         // ---------- SSE Live Vote Stream ----------
         if ($method === 'GET' && preg_match('#^/api/v1/stream/votes/([^/]+)$#', $logicalPath, $m)) {
             $slug = urldecode($m[1]);
@@ -754,7 +788,18 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
                     'limit' => (int) ($body['limit'] ?? 6),
                 ]);
                 $snapshot = pdoom_refresh_today_snapshot($db);
-                pdoom_json(['ok' => true, 'run' => $runResult, 'snapshot' => $snapshot]);
+                $indexNow = ['skipped' => true, 'reason' => 'no_new_events', 'submitted' => 0];
+                if (!empty($runResult['events']) && is_array($runResult['events'])) {
+                    $notifyUrls = ['/', '/motorkap', '/verloop'];
+                    foreach ($runResult['events'] as $evItem) {
+                        $evSlug = trim((string) ($evItem['slug'] ?? ''));
+                        if ($evSlug !== '') {
+                            $notifyUrls[] = '/gebeurtenis/' . rawurlencode($evSlug);
+                        }
+                    }
+                    $indexNow = pdoom_notify_indexnow($config, $notifyUrls);
+                }
+                pdoom_json(['ok' => true, 'run' => $runResult, 'snapshot' => $snapshot, 'indexnow' => $indexNow]);
             }
 
             if ($method === 'GET' && $logicalPath === '/api/v1/admin/milestones') {

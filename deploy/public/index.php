@@ -33,17 +33,34 @@ if ($base !== '' && ($pathOnly === $base || str_starts_with($pathOnly, $base . '
 
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
-if (str_starts_with($logicalPath, '/api/') || str_starts_with($logicalPath, '/share/')) {
+if (
+    str_starts_with($logicalPath, '/api/')
+    || str_starts_with($logicalPath, '/share/')
+    || $logicalPath === '/sitemap.xml'
+    || $logicalPath === '/robots.txt'
+) {
     pdoom_handle_request($config, $logicalPath, $method);
     exit;
 }
 
-// Serve built Vite SPA entrypoint
+// Serve built Vite SPA entrypoint with route-specific canonical & SEO tags
 $spaHtml = __DIR__ . '/index.html';
 if (is_file($spaHtml)) {
+    $html = file_get_contents($spaHtml);
+    if ($html === false) {
+        http_response_code(500);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Kon frontend bundle niet lezen.";
+        exit;
+    }
+    $meta = pdoom_resolve_spa_seo($config, $logicalPath);
+    $rendered = pdoom_inject_spa_seo($html, $meta);
+    http_response_code((int) ($meta['status'] ?? 200));
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-cache, must-revalidate');
-    readfile($spaHtml);
+    if ($method !== 'HEAD') {
+        echo $rendered;
+    }
     exit;
 }
 

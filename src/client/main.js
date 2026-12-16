@@ -11,7 +11,58 @@ import { renderStemPage } from "./pages/stem.js";
 import { renderKlasbordPage } from "./pages/klasbord.js";
 import { renderEventDetailPage } from "./pages/event-detail.js";
 import { renderAdminPage } from "./pages/admin.js";
+import { getTeamMemberBySlug } from "./data/team.js";
 import { initAnalytics, onRouteChange } from "./analytics.js";
+
+const CANONICAL_ORIGIN = "https://p-doom.be";
+const ROUTE_TITLES = {
+  home: "p-doom.be · SyntraPXL Full stack & AI automation developer",
+  motorkap: "3D Motorkap · p-doom.be AI-risicoradar",
+  verloop: "Historisch Verloop (2023-2026) · p-doom.be",
+  methode: "Methode & Competing-Risks Wiskunde · p-doom.be",
+  faq: "FAQ & Begrippenlijst · p-doom.be",
+  stem: "Publiekspeiling: Stem over AI & p(doom) · p-doom.be",
+  klasbord: "Live Klasbord · p-doom.be",
+  team: "Team SyntraPXL · p-doom.be",
+  admin: "Redactie & Pipeline Beheer · p-doom.be",
+  "event-detail": "Gebeurtenisdossier · p-doom.be"
+};
+
+function updateClientSeo(match) {
+  if (typeof document === "undefined") return;
+  let title = ROUTE_TITLES[match.name] || ROUTE_TITLES.home;
+  let canonicalPath = "/";
+
+  if (match.name === "motorkap") canonicalPath = "/motorkap";
+  else if (match.name === "verloop") canonicalPath = "/verloop";
+  else if (match.name === "methode") canonicalPath = "/methode";
+  else if (match.name === "faq") canonicalPath = "/faq";
+  else if (match.name === "team") canonicalPath = "/team";
+  else if (match.name === "admin") canonicalPath = "/admin";
+  else if (match.name === "stem") {
+    const groep = match.params?.groep || "algemeen";
+    canonicalPath = groep === "algemeen" ? "/stem" : `/stem/${encodeURIComponent(groep)}`;
+  } else if (match.name === "klasbord") {
+    const groep = match.params?.groep || "algemeen";
+    canonicalPath = `/stem/${encodeURIComponent(groep)}/live`;
+  } else if (match.name === "team-bio") {
+    const member = getTeamMemberBySlug(match.params?.slug || "");
+    if (member) {
+      title = `${member.name} (${member.role}) · Team p-doom.be`;
+      canonicalPath = `/team/${encodeURIComponent(member.slug)}`;
+    } else {
+      canonicalPath = "/team";
+    }
+  } else if (match.name === "event-detail") {
+    canonicalPath = `/gebeurtenis/${encodeURIComponent(match.params?.slug || "")}`;
+  }
+
+  document.title = title;
+  const canonicalEl = document.querySelector('link[rel="canonical"]');
+  if (canonicalEl) {
+    canonicalEl.setAttribute("href", `${CANONICAL_ORIGIN}${canonicalPath}`);
+  }
+}
 
 const rootEl = document.getElementById("app");
 const appState = {
@@ -38,6 +89,7 @@ const shell = renderAppShell(rootEl, {
 router = createRouter({
   onRoute: async (match, query) => {
     updateShellNav(match.name);
+    updateClientSeo(match);
     onRouteChange();
 
     const ctx = {

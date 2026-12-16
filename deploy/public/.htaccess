@@ -14,9 +14,10 @@ DirectoryIndex index.php index.html
     # Laat Let's Encrypt / ACME-validatie rechtstreeks door
     RewriteRule ^\.well-known/ - [L]
 
-    # API en Open Graph deelroutes altijd door PHP laten verwerken
+    # API, Open Graph deelroutes en dynamische sitemap altijd door PHP laten verwerken
     RewriteRule ^api/ index.php [L,QSA]
     RewriteRule ^share/ index.php [L,QSA]
+    RewriteRule ^sitemap\.xml$ index.php [L,QSA]
 
     # Bestaande statische bestanden (assets/*) rechtstreeks serveren
     RewriteCond %{REQUEST_FILENAME} -f [OR]

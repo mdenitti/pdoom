@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { createApp } from "../src/server/index.js";
 import { PRESET_ARTICLE_BATCHES } from "../src/server/db/seed-data.js";
+import { TEAM_MEMBERS } from "../src/client/data/team.js";
+import { injectSpaSeo, resolveSpaSeo } from "../src/server/routes/seo.js";
 
 const PURPLE_HEX_RE = /#(800080|7c3aed|8b5cf6|9333ea|a855f7|6d28d9|5b21b6|4c1d95|c084fc|d8b4fe|a78bfa|7e22ce|6b21a8|581c87|9d4edd|7b2cbf)/i;
 
@@ -290,5 +292,84 @@ test("p-doom.be HTTP API, Voting, Open Graph Share, and Admin integration suite"
     assert.equal(pipeRes.data.ok, true);
     assert.equal(pipeRes.data.run.status, "success");
     assert.ok(pipeRes.data.run.events_created >= 1);
+
+    // 6. Auto-update check: sitemap.xml immediately includes newly ingested event and changes ETag
+    const updatedSitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
+    assert.equal(updatedSitemapRes.status, 200);
+    const updatedXml = await updatedSitemapRes.text();
+    assert.ok(!/\u2014/.test(updatedXml), "Updated sitemap.xml must not contain em dashes");
+    for (const createdEv of pipeRes.data.run.events || []) {
+      assert.match(
+        updatedXml,
+        new RegExp(`<loc>https://p-doom\\.be/gebeurtenis/${createdEv.slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</loc>`),
+        `sitemap.xml must include newly ingested event ${createdEv.slug}`
+      );
+    }
+  });
+
+  await t.test("GET /robots.txt, /sitemap.xml (ETag 304, route parity), and per-route SPA SEO injection", async () => {
+    const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+    assert.equal(robotsRes.status, 200);
+    assert.match(robotsRes.headers.get("content-type") || "", /text\/plain/i);
+    const robotsTxt = await robotsRes.text();
+    assert.match(robotsTxt, /Disallow: \/admin/);
+    assert.match(robotsTxt, /Disallow: \/api\//);
+    assert.match(robotsTxt, /Sitemap: https:\/\/p-doom\.be\/sitemap\.xml/);
+
+    const smRes = await fetch(`${baseUrl}/sitemap.xml`);
+    assert.equal(smRes.status, 200);
+    assert.match(smRes.headers.get("content-type") || "", /application\/xml/i);
+    const etag = smRes.headers.get("etag");
+    assert.ok(etag && etag.length > 4, "sitemap.xml must emit an ETag");
+    const xml = await smRes.text();
+    assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
+    assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+    assert.ok(!/\u2014/.test(xml), "sitemap.xml must not contain em dashes");
+
+    for (const route of ["/", "/stem", "/motorkap", "/verloop", "/methode", "/faq", "/team"]) {
+      assert.match(xml, new RegExp(`<loc>https://p-doom\\.be${route === "/" ? "/" : route}</loc>`));
+    }
+    for (const member of TEAM_MEMBERS) {
+      assert.match(xml, new RegExp(`<loc>https://p-doom\\.be/team/${member.slug}</loc>`));
+    }
+    assert.match(xml, /<loc>https:\/\/p-doom\.be\/gebeurtenis\/evt_2026_12_06_vie_mccoy_p_zoo<\/loc>/);
+
+    // Exclusions: /admin, /api/, /share/, and user-created /stem/testklas-syntrapxl-2026
+    assert.ok(!/\/admin<\/loc>/.test(xml));
+    assert.ok(!/\/api\//.test(xml));
+    assert.ok(!/\/share\//.test(xml));
+    assert.ok(!/testklas-syntrapxl-2026/.test(xml));
+
+    // Conditional ETag 304 check
+    const notModifiedRes = await fetch(`${baseUrl}/sitemap.xml`, {
+      headers: { "If-None-Match": etag }
+    });
+    assert.equal(notModifiedRes.status, 304);
+
+    // Parity check: PHP team slugs in deploy/php/seo.php match TEAM_MEMBERS
+    const phpSeoSrc = fs.readFileSync(path.resolve("deploy/php/seo.php"), "utf8");
+    const phpSlugs = [...phpSeoSrc.matchAll(/'slug'\s*=>\s*'([^']+)'/g)].map((m) => m[1]);
+    assert.deepEqual(phpSlugs, TEAM_MEMBERS.map((m) => m.slug));
+    assert.ok(!/\u2014/.test(phpSeoSrc), "deploy/php/seo.php must not contain em dashes");
+
+    // Per-route SPA SEO resolution & injection checks
+    const indexTemplate = fs.readFileSync(path.resolve("index.html"), "utf8");
+    const eventMeta = resolveSpaSeo("/gebeurtenis/evt_2026_12_06_vie_mccoy_p_zoo", instance.db, "https://p-doom.be");
+    assert.equal(eventMeta.status, 200);
+    assert.equal(eventMeta.ogType, "article");
+    assert.equal(eventMeta.canonical, "https://p-doom.be/gebeurtenis/evt_2026_12_06_vie_mccoy_p_zoo");
+    const eventHtml = injectSpaSeo(indexTemplate, eventMeta);
+    assert.match(eventHtml, /<link rel="canonical" href="https:\/\/p-doom\.be\/gebeurtenis\/evt_2026_12_06_vie_mccoy_p_zoo" \/>/);
+    assert.ok(!/\u2014/.test(eventHtml));
+
+    const adminMeta = resolveSpaSeo("/admin", instance.db, "https://p-doom.be");
+    assert.equal(adminMeta.status, 200);
+    assert.equal(adminMeta.robots, "noindex, nofollow");
+    const adminHtml = injectSpaSeo(indexTemplate, adminMeta);
+    assert.match(adminHtml, /<meta name="robots" content="noindex, nofollow" \/>/);
+
+    const missingMeta = resolveSpaSeo("/gebeurtenis/does-not-exist", instance.db, "https://p-doom.be");
+    assert.equal(missingMeta.status, 404);
+    assert.equal(missingMeta.robots, "noindex, follow");
   });
 });
