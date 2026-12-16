@@ -105,17 +105,17 @@ export function createPublicRouter({ db, searchService }) {
     const border = isDark ? "#343943" : "#D0D3D8";
     const labelColor = isDark ? "#E9EBEE" : "#22262D";
     const valueBg = "#FF3521";
-    const labelText = "p(doom)";
+    const labelText = "p-doom.be";
     const valueText = `${doomPct}%`;
 
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="142" height="24" role="img" aria-label="${labelText}: ${valueText}">
-  <title>${labelText}: ${valueText} (p-doom.be)</title>
-  <rect x="0.5" y="0.5" width="141" height="23" rx="4" fill="${bg}" stroke="${border}"/>
-  <rect x="82" y="1" width="59" height="22" rx="3" fill="${valueBg}"/>
-  <rect x="82" y="1" width="4" height="22" fill="${valueBg}"/>
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="156" height="24" role="img" aria-label="${labelText}: ${valueText}">
+  <title>${labelText} p(doom): ${valueText}</title>
+  <rect x="0.5" y="0.5" width="155" height="23" rx="4" fill="${bg}" stroke="${border}"/>
+  <rect x="96" y="1" width="59" height="22" rx="3" fill="${valueBg}"/>
+  <rect x="96" y="1" width="4" height="22" fill="${valueBg}"/>
   <circle cx="14" cy="12" r="3.5" fill="#FF3521"/>
   <text x="23" y="16" fill="${labelColor}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600">${labelText}</text>
-  <text x="111.5" y="16" fill="#FFFFFF" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">${valueText}</text>
+  <text x="125.5" y="16" fill="#FFFFFF" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">${valueText}</text>
 </svg>`;
 
     res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");

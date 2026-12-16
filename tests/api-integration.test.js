@@ -391,7 +391,7 @@ test("p-doom.be HTTP API, Voting, Open Graph Share, and Admin integration suite"
     assert.equal(lightBadge.headers.get("access-control-allow-origin"), "*");
     assert.match(lightBadge.headers.get("content-type") || "", /image\/svg\+xml/i);
     const lightSvg = await lightBadge.text();
-    assert.match(lightSvg, /p\(doom\)/);
+    assert.match(lightSvg, /p-doom\.be/);
     assert.match(lightSvg, /fill="#FFFFFF"/);
 
     const darkBadge = await fetch(`${baseUrl}/badge.svg?style=dark`);
