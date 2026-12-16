@@ -82,6 +82,7 @@ export function updateShellNav(routeName) {
     verloop: "verloop",
     methode: "methode",
     faq: "faq",
+    api: "api",
     team: "team",
     "team-bio": "team",
     stem: "stem",
@@ -164,6 +165,7 @@ export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
           <a class="nav-btn" href="${withBase("/verloop")}" data-link data-nav-key="verloop">Verloop</a>
           <a class="nav-btn" href="${withBase("/methode")}" data-link data-nav-key="methode">Methode</a>
           <a class="nav-btn" href="${withBase("/faq")}" data-link data-nav-key="faq">FAQ</a>
+          <a class="nav-btn" href="${withBase("/api")}" data-link data-nav-key="api">API</a>
           <a class="nav-btn" href="${withBase("/team")}" data-link data-nav-key="team">Team</a>
           <a class="btn-pill" href="${withBase("/stem")}" data-link data-nav-key="stem">Stem QR</a>
         </nav>
@@ -199,6 +201,7 @@ export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
             <a class="mobile-nav-link" href="${withBase("/verloop")}" data-link data-nav-key="verloop">Verloop (2023 - heden)</a>
             <a class="mobile-nav-link" href="${withBase("/methode")}" data-link data-nav-key="methode">Methode &amp; Simulator</a>
             <a class="mobile-nav-link" href="${withBase("/faq")}" data-link data-nav-key="faq">FAQ &amp; Begrippenlijst</a>
+            <a class="mobile-nav-link" href="${withBase("/api")}" data-link data-nav-key="api">Publieke API &amp; Badge</a>
             <a class="mobile-nav-link" href="${withBase("/team")}" data-link data-nav-key="team">Team &amp; Cursisten</a>
           </nav>
 
@@ -234,6 +237,7 @@ export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
             <div><a href="${withBase("/verloop")}" data-link>Historisch verloop (2023 - heden)</a></div>
             <div><a href="${withBase("/methode")}" data-link>Cox Competing-Risks &amp; Simulator</a></div>
             <div><a href="${withBase("/faq")}" data-link>FAQ &amp; Wetenschappelijke begrippenlijst</a></div>
+            <div><a href="${withBase("/api")}" data-link>Publieke API &amp; Live Badge (CC BY 4.0)</a></div>
             <div><a href="${withBase("/team")}" data-link>Cursisten &amp; Team-bio's (SyntraPXL)</a></div>
           </div>
         </div>

@@ -36,6 +36,7 @@ $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 if (
     str_starts_with($logicalPath, '/api/')
     || str_starts_with($logicalPath, '/share/')
+    || $logicalPath === '/badge.svg'
     || $logicalPath === '/sitemap.xml'
     || $logicalPath === '/robots.txt'
 ) {

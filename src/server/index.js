@@ -47,7 +47,7 @@ export function createApp({ dbPath, config, enableScheduler = false } = {}) {
   app.use(createShareRouter({ db }));
   app.use(createSeoRouter({ db, config: resolvedConfig }));
 
-  app.use("/api", (_req, res) => {
+  app.use("/api/v1", (_req, res) => {
     res.status(404).json({ error: "API-endpoint niet gevonden." });
   });
 
@@ -58,7 +58,7 @@ export function createApp({ dbPath, config, enableScheduler = false } = {}) {
 
   app.use((req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
-    if (req.path.startsWith("/api/") || req.path === "/api") return next();
+    if (req.path.startsWith("/api/v1/") || req.path === "/api/v1") return next();
     if (req.path.startsWith("/share/") || req.path === "/share") return next();
     if (!fs.existsSync(indexHtmlPath)) return next();
     const rawHtml = fs.readFileSync(indexHtmlPath, "utf8");

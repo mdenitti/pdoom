@@ -326,7 +326,7 @@ test("p-doom.be HTTP API, Voting, Open Graph Share, and Admin integration suite"
     assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
     assert.ok(!/\u2014/.test(xml), "sitemap.xml must not contain em dashes");
 
-    for (const route of ["/", "/stem", "/motorkap", "/verloop", "/methode", "/faq", "/team"]) {
+    for (const route of ["/", "/stem", "/motorkap", "/verloop", "/methode", "/faq", "/api", "/team"]) {
       assert.match(xml, new RegExp(`<loc>https://p-doom\\.be${route === "/" ? "/" : route}</loc>`));
     }
     for (const member of TEAM_MEMBERS) {
@@ -371,5 +371,32 @@ test("p-doom.be HTTP API, Voting, Open Graph Share, and Admin integration suite"
     const missingMeta = resolveSpaSeo("/gebeurtenis/does-not-exist", instance.db, "https://p-doom.be");
     assert.equal(missingMeta.status, 404);
     assert.equal(missingMeta.robots, "noindex, follow");
+  });
+
+  await t.test("GET /api/v1/index, /badge.svg, and CORS headers on public API", async () => {
+    const idxRes = await fetch(`${baseUrl}/api/v1/index`);
+    assert.equal(idxRes.status, 200);
+    assert.equal(idxRes.headers.get("access-control-allow-origin"), "*");
+    const idxData = await idxRes.json();
+    assert.equal(idxData.name, "p-doom.be");
+    assert.equal(idxData.horizon_years, 10);
+    assert.equal(idxData.license, "CC BY 4.0");
+    assert.equal(typeof idxData.p_doom_pct, "number");
+    assert.equal(typeof idxData.t50_years, "number");
+    const pctSum = idxData.p_doom_pct + idxData.p_zoo_pct + idxData.p_mier_pct + idxData.p_regie_pct;
+    assert.ok(Math.abs(pctSum - 100) <= 0.3, `Expected ~100% total, got ${pctSum}`);
+
+    const lightBadge = await fetch(`${baseUrl}/badge.svg`);
+    assert.equal(lightBadge.status, 200);
+    assert.equal(lightBadge.headers.get("access-control-allow-origin"), "*");
+    assert.match(lightBadge.headers.get("content-type") || "", /image\/svg\+xml/i);
+    const lightSvg = await lightBadge.text();
+    assert.match(lightSvg, /p\(doom\)/);
+    assert.match(lightSvg, /fill="#FFFFFF"/);
+
+    const darkBadge = await fetch(`${baseUrl}/badge.svg?style=dark`);
+    assert.equal(darkBadge.status, 200);
+    const darkSvg = await darkBadge.text();
+    assert.match(darkSvg, /fill="#1A1D22"/);
   });
 });

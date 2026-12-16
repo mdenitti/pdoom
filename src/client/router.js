@@ -12,6 +12,7 @@ export function matchRoute(rawPathname) {
   if (clean === "/verloop") return { name: "verloop", params: {} };
   if (clean === "/methode") return { name: "methode", params: {} };
   if (clean === "/faq") return { name: "faq", params: {} };
+  if (clean === "/api") return { name: "api", params: {} };
   if (clean === "/team") return { name: "team", params: {} };
   if (clean === "/admin") return { name: "admin", params: {} };
   if (clean === "/stem") return { name: "stem", params: { groep: "algemeen" } };

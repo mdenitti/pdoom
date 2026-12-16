@@ -6,6 +6,7 @@ import { renderMotorkapPage } from "./pages/motorkap.js";
 import { renderVerloopPage } from "./pages/verloop.js";
 import { renderMethodePage } from "./pages/methode.js";
 import { renderFaqPage } from "./pages/faq.js";
+import { renderApiPage } from "./pages/api.js";
 import { renderTeamPage, renderTeamBioPage } from "./pages/team.js";
 import { renderStemPage } from "./pages/stem.js";
 import { renderKlasbordPage } from "./pages/klasbord.js";
@@ -21,6 +22,7 @@ const ROUTE_TITLES = {
   verloop: "Historisch Verloop (2023-2026) · p-doom.be",
   methode: "Methode & Competing-Risks Wiskunde · p-doom.be",
   faq: "FAQ & Begrippenlijst · p-doom.be",
+  api: "Publieke API & Badge · p-doom.be",
   stem: "Publiekspeiling: Stem over AI & p(doom) · p-doom.be",
   klasbord: "Live Klasbord · p-doom.be",
   team: "Team SyntraPXL · p-doom.be",
@@ -37,6 +39,7 @@ function updateClientSeo(match) {
   else if (match.name === "verloop") canonicalPath = "/verloop";
   else if (match.name === "methode") canonicalPath = "/methode";
   else if (match.name === "faq") canonicalPath = "/faq";
+  else if (match.name === "api") canonicalPath = "/api";
   else if (match.name === "team") canonicalPath = "/team";
   else if (match.name === "admin") canonicalPath = "/admin";
   else if (match.name === "stem") {
@@ -117,6 +120,8 @@ router = createRouter({
         return renderMethodePage(shell.mainEl, ctx);
       case "faq":
         return renderFaqPage(shell.mainEl, ctx);
+      case "api":
+        return renderApiPage(shell.mainEl, ctx);
       case "team":
         return renderTeamPage(shell.mainEl, ctx);
       case "team-bio":

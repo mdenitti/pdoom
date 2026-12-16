@@ -487,6 +487,54 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
         }
 
         // ---------- Public API ----------
+        $isPublicReadEndpoint = $logicalPath === '/badge.svg'
+            || in_array($logicalPath, [
+                '/api/v1/health',
+                '/api/v1/index',
+                '/api/v1/dashboard',
+                '/api/v1/events',
+                '/api/v1/timeline',
+                '/api/v1/benchmarks',
+                '/api/v1/motorkap',
+            ], true)
+            || str_starts_with($logicalPath, '/api/v1/events/');
+
+        if ($isPublicReadEndpoint) {
+            header('Access-Control-Allow-Origin: *');
+            header('Access-Control-Allow-Methods: GET, OPTIONS');
+            header('Access-Control-Allow-Headers: Content-Type, Accept');
+            if ($method === 'OPTIONS') {
+                http_response_code(204);
+                exit;
+            }
+        }
+
+        if ($method === 'GET' && $logicalPath === '/badge.svg') {
+            $state = pdoom_compute_live_state($db, 'algemeen');
+            $doomPct = number_format(round(((float) $state['cox']['probs']['doom']) * 100.0, 1), 1, '.', '');
+            $isDark = ($_GET['style'] ?? '') === 'dark';
+            $bg = $isDark ? '#1A1D22' : '#FFFFFF';
+            $border = $isDark ? '#343943' : '#D0D3D8';
+            $labelColor = $isDark ? '#E9EBEE' : '#22262D';
+            $valueBg = '#FF3521';
+            $labelText = 'p(doom)';
+            $valueText = $doomPct . '%';
+
+            http_response_code(200);
+            header('Content-Type: image/svg+xml; charset=utf-8');
+            header('Cache-Control: public, max-age=300');
+            echo '<svg xmlns="http://www.w3.org/2000/svg" width="142" height="24" role="img" aria-label="' . $labelText . ': ' . $valueText . '">' . "\n"
+                . '  <title>' . $labelText . ': ' . $valueText . ' (p-doom.be)</title>' . "\n"
+                . '  <rect x="0.5" y="0.5" width="141" height="23" rx="4" fill="' . $bg . '" stroke="' . $border . '"/>' . "\n"
+                . '  <rect x="82" y="1" width="59" height="22" rx="3" fill="' . $valueBg . '"/>' . "\n"
+                . '  <rect x="82" y="1" width="4" height="22" fill="' . $valueBg . '"/>' . "\n"
+                . '  <circle cx="14" cy="12" r="3.5" fill="#FF3521"/>' . "\n"
+                . '  <text x="23" y="16" fill="' . $labelColor . '" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600">' . $labelText . '</text>' . "\n"
+                . '  <text x="111.5" y="16" fill="#FFFFFF" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">' . $valueText . '</text>' . "\n"
+                . '</svg>';
+            exit;
+        }
+
         if ($method === 'GET' && $logicalPath === '/api/v1/health') {
             pdoom_json([
                 'ok' => true,
@@ -495,6 +543,45 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
                 'searchMode' => 'hybrid-sqlite',
                 'scheduler' => ['enabled' => true, 'mode' => 'cron'],
                 'timestamp' => gmdate('c'),
+            ]);
+        }
+
+        if ($method === 'GET' && $logicalPath === '/api/v1/index') {
+            $groupSlug = trim((string) ($_GET['group'] ?? 'algemeen'));
+            if ($groupSlug === '') {
+                $groupSlug = 'algemeen';
+            }
+            $state = pdoom_compute_live_state($db, $groupSlug);
+            $p = $state['cox']['probs'];
+            $govLevel = $state['cox']['govLevel'];
+            if (is_array($govLevel)) {
+                $govLevel = $govLevel['level'] ?? null;
+            }
+
+            pdoom_json([
+                'name' => 'p-doom.be',
+                'horizon_years' => 10,
+                'updated_at' => gmdate('c'),
+                'p_doom_pct' => round(((float) $p['doom']) * 100.0, 1),
+                'p_zoo_pct' => round(((float) $p['zoo']) * 100.0, 1),
+                'p_mier_pct' => round(((float) $p['mier']) * 100.0, 1),
+                'p_regie_pct' => round(((float) $p['regie']) * 100.0, 1),
+                'probs' => [
+                    'regie' => round((float) $p['regie'], 4),
+                    'zoo' => round((float) $p['zoo'], 4),
+                    'mier' => round((float) $p['mier'], 4),
+                    'doom' => round((float) $p['doom'], 4),
+                ],
+                't50_years' => round((float) $state['cox']['t50'], 2),
+                'governance_level' => $govLevel,
+                'drivers' => $state['drivers'],
+                'counts' => [
+                    'events' => (int) ($state['counts']['events'] ?? 0),
+                    'articles' => (int) ($state['counts']['articles'] ?? 0),
+                    'milestones' => (int) ($state['counts']['milestones'] ?? 0),
+                ],
+                'license' => 'CC BY 4.0',
+                'url' => 'https://p-doom.be',
             ]);
         }
 

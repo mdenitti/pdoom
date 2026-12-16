@@ -210,6 +210,12 @@ function pdoom_build_sitemap_entries(PDO $db, array $config): array
             'priority' => '0.8',
         ],
         [
+            'loc' => $origin . '/api',
+            'lastmod' => $staticFallback,
+            'changefreq' => 'weekly',
+            'priority' => '0.8',
+        ],
+        [
             'loc' => $origin . '/team',
             'lastmod' => $staticFallback,
             'changefreq' => 'monthly',
@@ -338,6 +344,10 @@ function pdoom_resolve_spa_seo(array $config, string $logicalPath): array
         '/faq' => [
             'title' => 'FAQ & Begrippenlijst · p-doom.be',
             'description' => 'Antwoorden op veelgestelde vragen over p(doom), p(zoo), T50, LLM-classificatie en de publieksstemming op p-doom.be.',
+        ],
+        '/api' => [
+            'title' => 'Publieke API & Live Badge · p-doom.be',
+            'description' => 'Gratis open JSON-API zonder API-key en embeddable SVG-badge voor de p(doom) AI Risico-index onder CC BY 4.0.',
         ],
         '/stem' => [
             'title' => 'Publiekspeiling: Stem over AI & p(doom) · p-doom.be',

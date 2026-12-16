@@ -33,6 +33,25 @@ function resolveVoterTokenHashFromRequest(req) {
 export function createPublicRouter({ db, searchService }) {
   const router = express.Router();
 
+  const setPublicCors = (req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept");
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+    return next();
+  };
+
+  router.use("/api/v1/health", setPublicCors);
+  router.use("/api/v1/index", setPublicCors);
+  router.use("/api/v1/dashboard", setPublicCors);
+  router.use("/api/v1/events", setPublicCors);
+  router.use("/api/v1/timeline", setPublicCors);
+  router.use("/api/v1/benchmarks", setPublicCors);
+  router.use("/api/v1/motorkap", setPublicCors);
+  router.use("/badge.svg", setPublicCors);
+
   router.get("/api/v1/health", (_req, res) => {
     res.json({
       ok: true,
@@ -41,6 +60,67 @@ export function createPublicRouter({ db, searchService }) {
       scheduler: getSchedulerStatus(),
       timestamp: new Date().toISOString()
     });
+  });
+
+  router.get("/api/v1/index", (req, res) => {
+    const groupSlug = typeof req.query.group === "string" && req.query.group.trim()
+      ? req.query.group.trim()
+      : "algemeen";
+    const state = computeLiveState(db, groupSlug);
+    const p = state.cox.probs;
+    const round1 = (v) => Math.round(v * 1000) / 10;
+
+    res.json({
+      name: "p-doom.be",
+      horizon_years: 10,
+      updated_at: new Date().toISOString(),
+      p_doom_pct: round1(p.doom),
+      p_zoo_pct: round1(p.zoo),
+      p_mier_pct: round1(p.mier),
+      p_regie_pct: round1(p.regie),
+      probs: {
+        regie: Math.round(p.regie * 10000) / 10000,
+        zoo: Math.round(p.zoo * 10000) / 10000,
+        mier: Math.round(p.mier * 10000) / 10000,
+        doom: Math.round(p.doom * 10000) / 10000
+      },
+      t50_years: Math.round(state.cox.t50 * 100) / 100,
+      governance_level: state.cox.govLevel?.level || state.cox.govLevel || null,
+      drivers: state.drivers,
+      counts: {
+        events: state.counts?.events ?? 0,
+        articles: state.counts?.articles ?? 0,
+        milestones: state.counts?.milestones ?? 0
+      },
+      license: "CC BY 4.0",
+      url: "https://p-doom.be"
+    });
+  });
+
+  router.get("/badge.svg", (_req, res) => {
+    const state = computeLiveState(db, "algemeen");
+    const doomPct = (Math.round(state.cox.probs.doom * 1000) / 10).toFixed(1);
+    const isDark = _req.query.style === "dark";
+    const bg = isDark ? "#1A1D22" : "#FFFFFF";
+    const border = isDark ? "#343943" : "#D0D3D8";
+    const labelColor = isDark ? "#E9EBEE" : "#22262D";
+    const valueBg = "#FF3521";
+    const labelText = "p(doom)";
+    const valueText = `${doomPct}%`;
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="142" height="24" role="img" aria-label="${labelText}: ${valueText}">
+  <title>${labelText}: ${valueText} (p-doom.be)</title>
+  <rect x="0.5" y="0.5" width="141" height="23" rx="4" fill="${bg}" stroke="${border}"/>
+  <rect x="82" y="1" width="59" height="22" rx="3" fill="${valueBg}"/>
+  <rect x="82" y="1" width="4" height="22" fill="${valueBg}"/>
+  <circle cx="14" cy="12" r="3.5" fill="#FF3521"/>
+  <text x="23" y="16" fill="${labelColor}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600">${labelText}</text>
+  <text x="111.5" y="16" fill="#FFFFFF" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">${valueText}</text>
+</svg>`;
+
+    res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.send(svg);
   });
 
   router.get("/api/v1/dashboard", (req, res) => {
