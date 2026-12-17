@@ -157,8 +157,8 @@ function renderBanner() {
 
 function navLocation(anchor) {
   if (anchor.closest("#mobileNavDrawer") || anchor.closest(".header-mobile-actions")) return "mobile";
-  if (anchor.closest(".site-header")) return "header";
-  if (anchor.closest("#siteFooter")) return "footer";
+  if (anchor.closest(".site-header") || anchor.closest(".home-min-header")) return "header";
+  if (anchor.closest("#siteFooter") || anchor.closest(".home-min-footer")) return "footer";
   return "page";
 }
 

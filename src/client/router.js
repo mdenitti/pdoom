@@ -8,6 +8,7 @@ export function matchRoute(rawPathname) {
   const clean = stripped.replace(/\/+$/, "") || "/";
 
   if (clean === "/") return { name: "home", params: {} };
+  if (clean === "/cijfers") return { name: "cijfers", params: {} };
   if (clean === "/motorkap") return { name: "motorkap", params: {} };
   if (clean === "/verloop") return { name: "verloop", params: {} };
   if (clean === "/methode") return { name: "methode", params: {} };

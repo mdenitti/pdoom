@@ -51,14 +51,23 @@ export function isDesktop3dViewport() {
 }
 
 export function syncShellChromeForRoute(routeName = currentShellRoute) {
+  const isHomeMinimal = routeName === "home";
   const isFullscreen3d = routeName === "motorkap" && isDesktop3dViewport();
   const mainEl = document.getElementById("pageMain");
+  const utilityEl = document.querySelector(".utility-bar");
+  const headerEl = document.querySelector(".site-header");
   const footerEl = document.getElementById("siteFooter");
+  if (utilityEl) {
+    utilityEl.classList.toggle("hidden", isHomeMinimal);
+  }
+  if (headerEl) {
+    headerEl.classList.toggle("hidden", isHomeMinimal);
+  }
   if (mainEl) {
-    mainEl.classList.toggle("wrap", !isFullscreen3d);
+    mainEl.classList.toggle("wrap", !isFullscreen3d && !isHomeMinimal);
   }
   if (footerEl) {
-    footerEl.classList.toggle("hidden", isFullscreen3d);
+    footerEl.classList.toggle("hidden", isFullscreen3d || isHomeMinimal);
   }
 }
 
@@ -77,7 +86,8 @@ export function updateShellNav(routeName) {
   currentShellRoute = routeName || "home";
   const map = {
     home: "home",
-    "event-detail": "home",
+    cijfers: "cijfers",
+    "event-detail": "cijfers",
     motorkap: "motorkap",
     verloop: "verloop",
     methode: "methode",
@@ -160,7 +170,8 @@ export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
         </div>
 
         <nav class="nav" aria-label="Hoofdnavigatie">
-          <a class="nav-btn active" href="${withBase("/")}" data-link data-nav-key="home">Nu</a>
+          <a class="nav-btn active" href="${withBase("/")}" data-link data-nav-key="home">Klok</a>
+          <a class="nav-btn" href="${withBase("/cijfers")}" data-link data-nav-key="cijfers">Cijfers</a>
           <a class="nav-btn desktop-only-3d" href="${withBase("/motorkap")}" data-link data-nav-key="motorkap">3D Motorkap</a>
           <a class="nav-btn" href="${withBase("/verloop")}" data-link data-nav-key="verloop">Verloop</a>
           <a class="nav-btn" href="${withBase("/methode")}" data-link data-nav-key="methode">Methode</a>
@@ -196,7 +207,8 @@ export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
           </form>
 
           <nav class="mobile-nav-links" aria-label="Mobiele navigatie">
-            <a class="mobile-nav-link active" href="${withBase("/")}" data-link data-nav-key="home">Nu · Live Index</a>
+            <a class="mobile-nav-link active" href="${withBase("/")}" data-link data-nav-key="home">Klok · Home</a>
+            <a class="mobile-nav-link" href="${withBase("/cijfers")}" data-link data-nav-key="cijfers">Alle cijfers &amp; Dossier</a>
             <a class="mobile-nav-link desktop-only-3d" href="${withBase("/motorkap")}" data-link data-nav-key="motorkap">3D Motorkap</a>
             <a class="mobile-nav-link" href="${withBase("/verloop")}" data-link data-nav-key="verloop">Verloop (2023 - heden)</a>
             <a class="mobile-nav-link" href="${withBase("/methode")}" data-link data-nav-key="methode">Methode &amp; Simulator</a>
@@ -232,7 +244,7 @@ export function renderAppShell(rootEl, { onNavigate, onHeaderSearch }) {
         <div>
           <h4 class="footer-h4">Over de index</h4>
           <div style="font-size:13.5px; line-height:1.8;">
-            <div><a href="${withBase("/")}" data-link>Transparante nieuws- en risico-indicator</a></div>
+            <div><a href="${withBase("/cijfers")}" data-link>Alle cijfers, scenario's &amp; nieuwsbronnen</a></div>
             <div class="desktop-only-3d"><a href="${withBase("/motorkap")}" data-link>3D Motorkap (Three.js + LLM-runs)</a></div>
             <div><a href="${withBase("/verloop")}" data-link>Historisch verloop (2023 - heden)</a></div>
             <div><a href="${withBase("/methode")}" data-link>Cox Competing-Risks &amp; Simulator</a></div>

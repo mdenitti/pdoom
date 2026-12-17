@@ -180,6 +180,12 @@ function pdoom_build_sitemap_entries(PDO $db, array $config): array
             'priority' => '1.0',
         ],
         [
+            'loc' => $origin . '/cijfers',
+            'lastmod' => pdoom_seo_max_lastmod($latestSnapshot, $latestEvent, $staticFallback),
+            'changefreq' => 'daily',
+            'priority' => '0.9',
+        ],
+        [
             'loc' => $origin . '/stem',
             'lastmod' => pdoom_seo_max_lastmod($latestVote, $latestSnapshot, $staticFallback),
             'changefreq' => 'daily',
@@ -329,6 +335,10 @@ function pdoom_resolve_spa_seo(array $config, string $logicalPath): array
     }
 
     $staticRoutes = [
+        '/cijfers' => [
+            'title' => "Alle cijfers, scenario's & nieuwsbronnen · p-doom.be",
+            'description' => "Het volledige p-doom.be dashboard met vier AI-toekomstscenario's, 3D Motorkap, AI-2027 en alle doorzoekbare AI-gebeurtenissen.",
+        ],
         '/motorkap' => [
             'title' => '3D Motorkap · p-doom.be AI-risicoradar',
             'description' => 'Verken de interactieve 3D Motorkap van p-doom.be met negen AI-risicothema\'s, nieuwsbakens en Competing-Risks scenario\'s.',

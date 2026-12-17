@@ -326,7 +326,7 @@ test("p-doom.be HTTP API, Voting, Open Graph Share, and Admin integration suite"
     assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
     assert.ok(!/\u2014/.test(xml), "sitemap.xml must not contain em dashes");
 
-    for (const route of ["/", "/stem", "/motorkap", "/verloop", "/methode", "/faq", "/api", "/team"]) {
+    for (const route of ["/", "/cijfers", "/stem", "/motorkap", "/verloop", "/methode", "/faq", "/api", "/team"]) {
       assert.match(xml, new RegExp(`<loc>https://p-doom\\.be${route === "/" ? "/" : route}</loc>`));
     }
     for (const member of TEAM_MEMBERS) {
@@ -354,6 +354,10 @@ test("p-doom.be HTTP API, Voting, Open Graph Share, and Admin integration suite"
 
     // Per-route SPA SEO resolution & injection checks
     const indexTemplate = fs.readFileSync(path.resolve("index.html"), "utf8");
+    const cijfersMeta = resolveSpaSeo("/cijfers", instance.db, "https://p-doom.be");
+    assert.equal(cijfersMeta.status, 200);
+    assert.equal(cijfersMeta.canonical, "https://p-doom.be/cijfers");
+
     const eventMeta = resolveSpaSeo("/gebeurtenis/evt_2026_12_06_vie_mccoy_p_zoo", instance.db, "https://p-doom.be");
     assert.equal(eventMeta.status, 200);
     assert.equal(eventMeta.ogType, "article");

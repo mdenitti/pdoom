@@ -2,6 +2,7 @@ import { createRouter } from "./router.js";
 import { stripBase } from "./base-path.js";
 import { renderAppShell, showToast, updateShellNav } from "./components/layout.js";
 import { renderHomePage } from "./pages/home.js";
+import { renderCijfersPage } from "./pages/cijfers.js";
 import { renderMotorkapPage } from "./pages/motorkap.js";
 import { renderVerloopPage } from "./pages/verloop.js";
 import { renderMethodePage } from "./pages/methode.js";
@@ -18,6 +19,7 @@ import { initAnalytics, onRouteChange } from "./analytics.js";
 const CANONICAL_ORIGIN = "https://p-doom.be";
 const ROUTE_TITLES = {
   home: "p-doom.be · SyntraPXL Full stack & AI automation developer",
+  cijfers: "Alle cijfers, scenario's & nieuwsbronnen · p-doom.be",
   motorkap: "3D Motorkap · p-doom.be AI-risicoradar",
   verloop: "Historisch Verloop (2023-2026) · p-doom.be",
   methode: "Methode & Competing-Risks Wiskunde · p-doom.be",
@@ -35,7 +37,8 @@ function updateClientSeo(match) {
   let title = ROUTE_TITLES[match.name] || ROUTE_TITLES.home;
   let canonicalPath = "/";
 
-  if (match.name === "motorkap") canonicalPath = "/motorkap";
+  if (match.name === "cijfers") canonicalPath = "/cijfers";
+  else if (match.name === "motorkap") canonicalPath = "/motorkap";
   else if (match.name === "verloop") canonicalPath = "/verloop";
   else if (match.name === "methode") canonicalPath = "/methode";
   else if (match.name === "faq") canonicalPath = "/faq";
@@ -81,8 +84,8 @@ const shell = renderAppShell(rootEl, {
   onNavigate: (path) => router.navigate(path),
   onHeaderSearch: (query) => {
     appState.searchQuery = query;
-    if (stripBase(window.location.pathname) !== "/") {
-      router.navigate("/" + (query ? `?q=${encodeURIComponent(query)}` : ""));
+    if (stripBase(window.location.pathname) !== "/cijfers") {
+      router.navigate("/cijfers" + (query ? `?q=${encodeURIComponent(query)}` : ""));
     } else {
       window.dispatchEvent(new CustomEvent("pdoom:header-search", { detail: { query } }));
     }
@@ -106,6 +109,8 @@ router = createRouter({
     switch (match.name) {
       case "home":
         return renderHomePage(shell.mainEl, ctx);
+      case "cijfers":
+        return renderCijfersPage(shell.mainEl, ctx);
       case "motorkap":
         return renderMotorkapPage(shell.mainEl, {
           navigate: ctx.navigate,

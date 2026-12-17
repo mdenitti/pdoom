@@ -14,6 +14,11 @@ const DEFAULT_SEO = Object.freeze({
 });
 
 const STATIC_ROUTE_SEO = Object.freeze({
+  "/cijfers": {
+    title: "Alle cijfers, scenario's & nieuwsbronnen · p-doom.be",
+    description:
+      "Het volledige p-doom.be dashboard met vier AI-toekomstscenario's, 3D Motorkap, AI-2027 en alle doorzoekbare AI-gebeurtenissen."
+  },
   "/motorkap": {
     title: "3D Motorkap · p-doom.be AI-risicoradar",
     description:
@@ -143,6 +148,12 @@ export function buildSitemapEntries(db, siteUrl = "https://p-doom.be") {
       lastmod: maxLastmod(latestSnapshot, latestEvent, STATIC_FALLBACK_DATE),
       changefreq: "daily",
       priority: "1.0"
+    },
+    {
+      loc: `${origin}/cijfers`,
+      lastmod: maxLastmod(latestSnapshot, latestEvent, STATIC_FALLBACK_DATE),
+      changefreq: "daily",
+      priority: "0.9"
     },
     {
       loc: `${origin}/stem`,

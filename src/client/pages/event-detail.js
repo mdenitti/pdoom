@@ -45,7 +45,7 @@ export async function renderEventDetailPage(mainEl, { params }) {
         <div class="white-card">
           <h2 class="display" style="font-size:32px; margin:0 0 8px;">Gebeurtenis niet gevonden</h2>
           <p style="color:var(--color-basic-5);">${escapeHtml(err.message)}</p>
-          <a href="/" data-link class="btn-pill">Terug naar Nu</a>
+          <a href="${withBase("/cijfers")}" data-link class="btn-pill">Terug naar alle cijfers</a>
         </div>
       </div>
     `;
@@ -66,7 +66,7 @@ export async function renderEventDetailPage(mainEl, { params }) {
   mainEl.innerHTML = `
     <div class="section-block" style="margin-top:24px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
-        <a href="${withBase("/")}" data-link class="btn-pill-outline">&larr; Terug naar overzicht</a>
+        <a href="${withBase("/cijfers")}" data-link class="btn-pill-outline">&larr; Terug naar alle cijfers</a>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <a href="${withBase("/motorkap?focus=" + encodeURIComponent(ev.slug))}" data-link class="btn-pill-dark desktop-only-3d">Bekijk in 3D Motorkap</a>
         </div>
