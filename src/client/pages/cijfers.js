@@ -1,6 +1,7 @@
 import { THEMES, SOURCE_LABELS } from "../../shared/schema.js";
 import { MODEL, computeBayes } from "../../shared/risk-engine.js";
 import { withBase } from "../base-path.js";
+import { track } from "../analytics.js";
 import { fetchDashboard, fetchEvents, castPublicVote, subscribeVoteStream } from "../api.js";
 import { escapeHtml, showToast, isDesktop3dViewport } from "../components/layout.js";
 import { renderCompassCard } from "../components/compass-svg.js";
@@ -494,6 +495,13 @@ export async function renderCijfersPage(mainEl, { navigate, appState, query }) {
       });
       activeMode = "bayes";
       appState.activeMode = "bayes";
+      track("vote_cast", {
+        vote: choice,
+        vote_group: activeGroup,
+        survival_scenario: survivalScenario || "",
+        top_theme: topThemeId || "",
+        edited: Boolean(res.edited)
+      });
       lastVoteFeedback = res.edited
         ? "Stem aangepast binnen het 10-minuten wijzigingsvenster!"
         : `Jouw stem (${choice.toUpperCase()}) telt mee!`;

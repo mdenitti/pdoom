@@ -1,4 +1,5 @@
 import { withBase } from "../base-path.js";
+import { track } from "../analytics.js";
 import { SYNTRAPXL_COURSE_URL } from "../data/team.js";
 import { fetchDashboard, castPublicVote, subscribeVoteStream } from "../api.js";
 import { escapeHtml, showToast } from "../components/layout.js";
@@ -188,6 +189,7 @@ export async function renderHomePage(mainEl, { appState }) {
   let dashboard = null;
   let targetMs = null;
   let lastVoteFeedback = "";
+  let submittingVote = false;
   let unsubscribeStream = null;
   let tickTimer = null;
 
@@ -423,7 +425,8 @@ export async function renderHomePage(mainEl, { appState }) {
   }
 
   async function submitVote(choice, nuanceOverride) {
-    if (!dashboard) return;
+    if (!dashboard || submittingVote) return;
+    submittingVote = true;
     const prevRec = normalizeVoterRecord(dashboard.voterStatus);
     const survivalScenario =
       choice === "ja"
@@ -442,6 +445,13 @@ export async function renderHomePage(mainEl, { appState }) {
         topThemeId,
         honeypot
       });
+      track("vote_cast", {
+        vote: choice,
+        vote_group: activeGroup,
+        survival_scenario: survivalScenario || "",
+        top_theme: topThemeId || "",
+        edited: Boolean(res.edited)
+      });
       lastVoteFeedback = res.edited
         ? "Je stem werd aangepast binnen het wijzigingsvenster."
         : `Jouw stem (${choice === "ja" ? "Ja, AI wordt ons einde" : "Nee, we overleven het"}) telt mee.`;
@@ -450,6 +460,8 @@ export async function renderHomePage(mainEl, { appState }) {
       showToast(res.edited ? "Stem bijgewerkt!" : "Bedankt voor je stem!");
     } catch (err) {
       showToast(err.message || "Stem kon niet worden verwerkt.");
+    } finally {
+      submittingVote = false;
     }
   }
 
