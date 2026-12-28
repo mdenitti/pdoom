@@ -546,6 +546,77 @@ function pdoom_run_llm_three_runs(array $config, array $articles, string $theme,
     ];
 }
 
+/** Vanaf deze gelijkenis tussen twee koppen gaat het over hetzelfde voorval (geijkt op 109 artikels, 28/12/2026). */
+const PDOOM_CLUSTER_MIN_SIMILARITY = 0.5;
+const PDOOM_CLUSTER_WINDOW_SEC = 72 * 3600;
+
+/**
+ * Kop zonder " - Uitgever" op het einde, want Google News plakt die aan elke titel.
+ * We vergelijken enkel koppen: samenvattingen van arXiv lijken onderling te sterk op elkaar.
+ */
+function pdoom_headline_vector(array $article): array
+{
+    $title = trim((string) ($article['title'] ?? ''));
+    $publisher = trim((string) ($article['publisher'] ?? ''));
+    if ($publisher !== '' && str_ends_with($title, ' - ' . $publisher)) {
+        $title = substr($title, 0, -strlen(' - ' . $publisher));
+    }
+    return pdoom_compute_local_embedding($title);
+}
+
+/**
+ * Bundel artikels over hetzelfde voorval binnen 72 uur. Een artikel dat past bij een bestaande
+ * gebeurtenis krijgt daar het event_id van, zodat hetzelfde nieuws niet twee keer meetelt.
+ *
+ * @return list<array{event_id: int|null, articles: list<array>}>
+ */
+function pdoom_cluster_articles_72h(array $articles, array $recentArticles = []): array
+{
+    $clusters = [];
+    $byEvent = [];
+    foreach ($recentArticles as $a) {
+        $id = (int) $a['event_id'];
+        if (!isset($byEvent[$id])) {
+            $byEvent[$id] = count($clusters);
+            $clusters[] = ['event_id' => $id, 'articles' => [], 'members' => []];
+        }
+        $clusters[$byEvent[$id]]['members'][] = [pdoom_headline_vector($a), strtotime((string) $a['published_at']) ?: time()];
+    }
+
+    foreach ($articles as $art) {
+        $vec = pdoom_headline_vector($art);
+        $ts = strtotime((string) ($art['published_at'] ?? '')) ?: time();
+        $best = null;
+        $bestSim = PDOOM_CLUSTER_MIN_SIMILARITY;
+        foreach ($clusters as $i => $cluster) {
+            foreach ($cluster['members'] as [$memberVec, $memberTs]) {
+                if (abs($ts - $memberTs) > PDOOM_CLUSTER_WINDOW_SEC) {
+                    continue;
+                }
+                $sim = pdoom_cosine_similarity($vec, $memberVec);
+                if ($sim >= $bestSim) {
+                    $bestSim = $sim;
+                    $best = $i;
+                }
+            }
+        }
+        if ($best === null) {
+            $best = count($clusters);
+            $clusters[] = ['event_id' => null, 'articles' => [], 'members' => []];
+        }
+        $clusters[$best]['articles'][] = $art;
+        $clusters[$best]['members'][] = [$vec, $ts];
+    }
+
+    $out = [];
+    foreach ($clusters as $cluster) {
+        if ($cluster['articles'] !== []) {
+            $out[] = ['event_id' => $cluster['event_id'], 'articles' => $cluster['articles']];
+        }
+    }
+    return $out;
+}
+
 function pdoom_run_and_persist_pipeline(PDO $db, array $config, array $options = []): array
 {
     $startedAt = gmdate('Y-m-d\TH:i:s\Z');
@@ -587,14 +658,50 @@ function pdoom_run_and_persist_pipeline(PDO $db, array $config, array $options =
     $fallbackReason = null;
     $createdEvents = [];
 
-    // Cluster unique articles by detected theme (simple 1-cluster-per-theme batch for new items)
-    $clusters = [];
-    foreach (array_slice($uniqueArticles, 0, $limit) as $art) {
-        $theme = pdoom_detect_theme_from_text(($art['title'] ?? '') . ' ' . ($art['summary'] ?? ''));
-        $clusters[$theme][] = $art;
+    $insArt = $db->prepare('
+        INSERT OR IGNORE INTO articles (
+          event_id, url_hash, canonical_url, title, publisher, source_category, summary, published_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ');
+    $saveArticles = static function (int $eventId, array $arts) use ($insArt, $startedAt): void {
+        foreach ($arts as $a) {
+            $insArt->execute([
+                $eventId,
+                $a['url_hash'],
+                $a['canonical_url'],
+                $a['title'],
+                $a['publisher'] ?? 'Live Feed',
+                $a['source_category'] ?? 'newsletter_blog',
+                $a['summary'] ?? '',
+                $a['published_at'] ?? $startedAt,
+            ]);
+        }
+    };
+
+    $batch = array_slice($uniqueArticles, 0, $limit);
+    $recent = [];
+    if ($batch !== []) {
+        $oldest = min(array_map(static fn($a) => strtotime((string) ($a['published_at'] ?? '')) ?: time(), $batch));
+        $recentSt = $db->prepare('
+            SELECT event_id, title, publisher, published_at
+            FROM articles
+            WHERE event_id IS NOT NULL AND datetime(published_at) >= datetime(?, \'unixepoch\')
+        ');
+        $recentSt->execute([$oldest - PDOOM_CLUSTER_WINDOW_SEC]);
+        $recent = $recentSt->fetchAll();
     }
 
-    foreach ($clusters as $themeSlug => $clusterArts) {
+    foreach (pdoom_cluster_articles_72h($batch, $recent) as $cluster) {
+        $clusterArts = $cluster['articles'];
+        if ($cluster['event_id'] !== null) {
+            // Zelfde voorval als een bestaande gebeurtenis: enkel de bron toevoegen, de scores blijven staan
+            $saveArticles($cluster['event_id'], $clusterArts);
+            pdoom_sync_event_fts($db, $cluster['event_id']);
+            $eventsUpdated++;
+            continue;
+        }
+        $themeSlug = pdoom_detect_theme_from_text(($clusterArts[0]['title'] ?? '') . ' ' . ($clusterArts[0]['summary'] ?? ''));
         $themeId = pdoom_resolve_theme_id($db, $themeSlug) ?? 1;
         $exec = pdoom_run_llm_three_runs($config, $clusterArts, $themeSlug, $preferredProvider);
         $providerUsed = $exec['provider'];
@@ -674,24 +781,7 @@ function pdoom_run_and_persist_pipeline(PDO $db, array $config, array $options =
         ]);
         $eventId = (int) $db->lastInsertId();
 
-        $insArt = $db->prepare('
-            INSERT OR IGNORE INTO articles (
-              event_id, url_hash, canonical_url, title, publisher, source_category, summary, published_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ');
-        foreach ($clusterArts as $a) {
-            $insArt->execute([
-                $eventId,
-                $a['url_hash'],
-                $a['canonical_url'],
-                $a['title'],
-                $a['publisher'] ?? 'Live Feed',
-                $a['source_category'] ?? 'newsletter_blog',
-                $a['summary'] ?? '',
-                $a['published_at'] ?? $startedAt,
-            ]);
-        }
+        $saveArticles($eventId, $clusterArts);
 
         $insAss = $db->prepare('
             INSERT INTO assessments (
