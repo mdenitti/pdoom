@@ -14,6 +14,11 @@ DirectoryIndex index.php index.html
     # Laat Let's Encrypt / ACME-validatie rechtstreeks door
     RewriteRule ^\.well-known/ - [L]
 
+    # www naar het hoofdadres. API en assets blijven werken voor tabbladen die nog open staan
+    RewriteCond %{HTTP_HOST} ^www\. [NC]
+    RewriteCond %{THE_REQUEST} !\s/(api|assets)/
+    RewriteRule ^(.*)$ https://p-doom.be/$1 [R=301,L]
+
     # API, Open Graph deelroutes en dynamische sitemap altijd door PHP laten verwerken
     RewriteRule ^api/ index.php [L,QSA]
     RewriteRule ^share/ index.php [L,QSA]
