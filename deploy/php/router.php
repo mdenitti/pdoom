@@ -660,6 +660,12 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
                         'doom' => (int) $row['doom_score'],
                     ],
                     'rationale' => $raw['rationale'] ?? ($raw['rationale_nl'] ?? ''),
+                    // Vlakke velden zoals de Node-API ze geeft: de gebeurtenispagina leest deze
+                    'gov_score' => (int) $row['gov_score'],
+                    'zoo_score' => (int) $row['zoo_score'],
+                    'mier_score' => (int) $row['mier_score'],
+                    'doom_score' => (int) $row['doom_score'],
+                    'raw_json' => ['rationale' => $raw['rationale'] ?? ($raw['rationale_nl'] ?? '')],
                     'cost_usd' => (float) $row['cost_usd'],
                     'created_at' => $row['created_at'],
                 ];

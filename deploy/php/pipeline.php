@@ -196,7 +196,7 @@ function pdoom_fetch_live_articles(int $limit = 6, string $themeQuery = ''): arr
                 'publisher' => 'Hacker News',
                 'source_category' => pdoom_infer_source_category($link, 'social_media'),
                 'published_at' => (string) ($hit['created_at'] ?? gmdate('c')),
-                'summary' => mb_substr(strip_tags((string) ($hit['story_text'] ?? $title)), 0, 320, 'UTF-8'),
+                'summary' => mb_substr(pdoom_plain_text((string) ($hit['story_text'] ?? $title)), 0, 320, 'UTF-8'),
             ];
         }
     }
@@ -246,7 +246,7 @@ function pdoom_fetch_live_articles(int $limit = 6, string $themeQuery = ''): arr
                         'publisher' => $pub,
                         'source_category' => pdoom_infer_source_category($link, 'quality_press'),
                         'published_at' => gmdate('c', strtotime((string) $item->pubDate) ?: time()),
-                        'summary' => mb_substr(strip_tags((string) ($item->description ?: $title)), 0, 320, 'UTF-8'),
+                        'summary' => mb_substr(pdoom_plain_text((string) ($item->description ?: $title)), 0, 320, 'UTF-8'),
                     ];
                 }
             }

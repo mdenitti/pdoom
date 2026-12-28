@@ -435,7 +435,12 @@ function pdoom_resolve_spa_seo(array $config, string $logicalPath): array
         $slug = trim(urldecode($m[1]));
         try {
             $db = pdoom_open_db($config['dbPath']);
-            $st = $db->prepare('SELECT slug, title_nl, summary_nl, rationale_nl FROM events WHERE slug = ? LIMIT 1');
+            $st = $db->prepare('
+                SELECT e.*, t.name AS theme_name
+                FROM events e
+                LEFT JOIN themes t ON t.id = e.primary_theme_id
+                WHERE e.slug = ? LIMIT 1
+            ');
             $st->execute([$slug]);
             $ev = $st->fetch();
             if ($ev) {
@@ -444,9 +449,10 @@ function pdoom_resolve_spa_seo(array $config, string $logicalPath): array
                     : (string) ($ev['rationale_nl'] ?? $defaultMeta['description']);
                 return array_merge($defaultMeta, [
                     'title' => trim((string) $ev['title_nl']) . ' · p-doom.be',
-                    'description' => pdoom_seo_truncate($descSource),
+                    'description' => pdoom_seo_truncate(pdoom_plain_text($descSource)),
                     'canonical' => $origin . '/gebeurtenis/' . rawurlencode((string) $ev['slug']),
                     'ogType' => 'article',
+                    'body' => pdoom_seo_event_body($db, $ev),
                 ]);
             }
         } catch (Throwable) {
@@ -470,9 +476,56 @@ function pdoom_resolve_spa_seo(array $config, string $logicalPath): array
     ]);
 }
 
+/**
+ * Inhoud van een gebeurtenis als HTML, zodat zoekmachines de pagina zonder JavaScript kunnen lezen.
+ * De app vervangt dit blok zodra ze geladen is door dezelfde inhoud.
+ */
+function pdoom_seo_event_body(PDO $db, array $ev): string
+{
+    $esc = static fn(mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $scores = static function (array $row): string {
+        $parts = [];
+        foreach (['Gov' => 'gov_score', 'Zoo' => 'zoo_score', 'Mier' => 'mier_score', 'Doom' => 'doom_score'] as $label => $col) {
+            $n = (int) ($row[$col] ?? 0);
+            $parts[] = $label . ' ' . ($n > 0 ? '+' : '') . $n;
+        }
+        return implode(' · ', $parts);
+    };
+
+    $assSt = $db->prepare('SELECT * FROM assessments WHERE event_id = ? ORDER BY run_index ASC');
+    $assSt->execute([(int) $ev['id']]);
+    $artSt = $db->prepare('SELECT title, canonical_url, publisher FROM articles WHERE event_id = ? ORDER BY published_at DESC');
+    $artSt->execute([(int) $ev['id']]);
+
+    $summary = trim((string) $ev['summary_nl']) !== '' ? $ev['summary_nl'] : $ev['rationale_nl'];
+    $out = '<main class="section-block"><article class="white-card">'
+        . '<p><a href="/cijfers">Terug naar alle cijfers</a></p>'
+        . '<p>' . $esc($ev['theme_name'] ?? '') . ' · ' . $esc(substr((string) $ev['occurred_at'], 0, 10)) . '</p>'
+        . '<h1 class="display event-detail-headline">' . $esc($ev['title_nl']) . '</h1>'
+        . '<p>' . $esc(pdoom_plain_text((string) $summary)) . '</p>'
+        . '<h2>Geaggregeerde mediaan-scores en motivering</h2>'
+        . '<p>' . $scores($ev) . '</p><p>' . $esc($ev['rationale_nl']) . '</p>'
+        . '<h2>Drie onafhankelijke beoordelingen naast elkaar</h2>';
+    foreach ($assSt->fetchAll() as $run) {
+        $raw = pdoom_parse_json($run['raw_json'] ?? '{}', []);
+        $out .= '<h3>Run #' . (int) $run['run_index'] . '</h3><p>' . $scores($run) . '</p>'
+            . '<p>' . $esc($raw['rationale'] ?? ($raw['rationale_nl'] ?? '')) . '</p>';
+    }
+    $out .= '<h2>Bronartikelen</h2><ul>';
+    foreach ($artSt->fetchAll() as $art) {
+        $url = (string) $art['canonical_url'];
+        $label = $esc($art['title']) . ' (' . $esc($art['publisher'] ?: 'Onbekende uitgever') . ')';
+        $out .= preg_match('#^https?://#i', $url) === 1
+            ? '<li><a href="' . $esc($url) . '" rel="noopener noreferrer">' . $label . '</a></li>'
+            : '<li>' . $label . '</li>';
+    }
+    return $out . '</ul></article></main>';
+}
+
 function pdoom_inject_spa_seo(string $html, array $meta): string
 {
-    $esc = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    // $ en \ hebben een betekenis in preg_replace, dus een titel met "$40 miljard" moet ontsnapt worden
+    $esc = static fn(string $v): string => addcslashes(htmlspecialchars($v, ENT_QUOTES | ENT_HTML5, 'UTF-8'), '\\$');
 
     $title = $esc((string) ($meta['title'] ?? ''));
     $desc = $esc((string) ($meta['description'] ?? ''));
@@ -528,6 +581,10 @@ function pdoom_inject_spa_seo(string $html, array $meta): string
         $html,
         1
     ) ?? $html;
+
+    if (($meta['body'] ?? '') !== '') {
+        $html = str_replace('<div id="app"></div>', '<div id="app">' . $meta['body'] . '</div>', $html);
+    }
 
     $robots = trim((string) ($meta['robots'] ?? ''));
     if ($robots !== '') {

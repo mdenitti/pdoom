@@ -31,6 +31,15 @@ function pdoom_parse_json(?string $raw, mixed $fallback = []): mixed
 }
 
 /**
+ * Maak platte tekst van een feedfragment: geen tags, geen HTML-entiteiten zoals &nbsp;, enkele spaties.
+ */
+function pdoom_plain_text(string $text): string
+{
+    $plain = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    return trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $plain));
+}
+
+/**
  * Synchronize one event and its linked articles into events_fts (FTS5).
  */
 function pdoom_sync_event_fts(PDO $db, int $eventId): bool
