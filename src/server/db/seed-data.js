@@ -1021,16 +1021,6 @@ export const EXTERNAL_BENCHMARKS = Object.freeze([
   }
 ]);
 
-export const CALIBRATION_SUMMARY = Object.freeze({
-  totalItems: 180,
-  itemsPerTheme: 20,
-  humanRaters: 2,
-  cohensKappa: 0.78,
-  promptVersion: "v1.0",
-  targetAgreementPct: 86.7,
-  notes: "IJkset van 180 artikelen (20 per thema), dubbel menselijk gescoord voor validatie van LLM-promptversies."
-});
-
 export const PRESET_ARTICLE_BATCHES = Object.freeze([
   {
     id: "batch_72h_clustering_dedup",

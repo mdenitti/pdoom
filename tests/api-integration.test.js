@@ -83,7 +83,7 @@ test("p-doom.be HTTP API, Voting, Open Graph Share, and Admin integration suite"
     const benchmarks = await requestJson("/api/v1/benchmarks");
     assert.equal(benchmarks.res.status, 200);
     assert.ok(benchmarks.data.benchmarks.length >= 4);
-    assert.equal(benchmarks.data.calibration.totalItems, 180);
+    assert.equal(benchmarks.data.calibration, undefined);
 
     const motorkap = await requestJson("/api/v1/motorkap?group=algemeen&mode=news");
     assert.equal(motorkap.res.status, 200);

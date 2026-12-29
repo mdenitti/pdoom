@@ -202,16 +202,6 @@ const GLOSSARY_TERMS = [
       "Alle 3 individuele runs zijn per gebeurtenis openbaar na te lezen via /gebeurtenis/:slug en de 3D Motorkap."
   },
   {
-    term: "Cohen's Kappa & 180-artikel IJkset",
-    symbol: "kappa = 0.78 · N = 180 (20/thema)",
-    category: "Techniek & Bronnen",
-    accent: "#009B48",
-    summary:
-      "Cohen's kappa meet hoe sterk twee onafhankelijke beoordelaars het eens zijn na correctie voor toeval. Een waarde van 0.78 geldt als substantiële overeenstemming op onze dubbel menselijk gescoorde kalibratieset.",
-    application:
-      "Elke nieuwe promptversie wordt eerst tegen deze 180 benchmark-artikelen gevalideerd."
-  },
-  {
     term: "Recursieve Zelfverbetering (RSI)",
     symbol: "Thema 1 · rsi",
     category: "AI-Veiligheid & Scenario's",

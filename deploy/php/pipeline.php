@@ -418,7 +418,15 @@ function pdoom_run_llm_three_runs(array $config, array $articles, string $theme,
         ];
     }
 
-    $prompt = "Classificeer deze AI-nieuwsgebeurtenis in strikt JSON (zonder extra uitleg of markdown) met exact deze velden: {\"event_title\":\"korte NL titel max 120 tekens\",\"theme\":\"een van misalignment,takeover,capabilities,policies,rsi,lab_race,cybersecurity,instrumental,cbrn\",\"scores\":{\"gov\":0,\"zoo\":0,\"mier\":0,\"doom\":0},\"rationale\":\"beknopte NL toelichting\"}. Gebruik gehele getallen van -2 tot 2 voor scores.\n\nArtikelen:\n"
+    $prompt = "Classificeer deze AI-nieuwsgebeurtenis in strikt JSON (zonder extra uitleg of markdown) met exact deze velden: {\"event_title\":\"korte NL titel max 120 tekens\",\"theme\":\"een van misalignment,takeover,capabilities,policies,rsi,lab_race,cybersecurity,instrumental,cbrn\",\"scores\":{\"gov\":0,\"zoo\":0,\"mier\":0,\"doom\":0},\"rationale\":\"beknopte NL toelichting\"}. Gebruik gehele getallen van -2 tot 2 voor scores.\n\n"
+        . "Betekenis van de 4 scores:\n"
+        . "- gov: rem door toezicht en regels (+2 sterke audits, bindende regels of een veiligheidsdoorbraak, -2 afbraak van toezicht).\n"
+        . "- zoo: de mens geeft beslissingsmacht uit handen aan een zorgzame AI (+2 sterke verschuiving naar afhankelijkheid, -2 sterkere menselijke regie).\n"
+        . "- mier: autonome AI-systemen groeien door zonder rekening te houden met mensen (+2 sterke groei van zulke systemen, -2 sterke afname).\n"
+        . "- doom: kans op een onomkeerbare ramp door AI (+2 ernstig risico, -2 sterke risicoverlaging).\n"
+        . "Zoo en mier zijn beeldspraak voor de positie van de mens tegenover AI. Ze gaan nooit over dieren, dierentuinen, dierenwelzijn of mieren.\n"
+        . "Geef 0 als het artikel geen duidelijke invloed heeft op een score. Gebruik in de rationale gewone taal en niet de woorden zoo of mier.\n\n"
+        . "Artikelen:\n"
         . json_encode(array_map(static fn($a) => ['title' => $a['title'], 'publisher' => $a['publisher'] ?? '', 'summary' => $a['summary'] ?? ''], $articles), JSON_UNESCAPED_UNICODE);
 
     $runs = [];
@@ -831,7 +839,7 @@ function pdoom_run_and_persist_pipeline(PDO $db, array $config, array $options =
             $med['doom'],
             $conf,
             $rationaleNl,
-            'v1.0',
+            'v1.1',
             $modelUsed,
             'scored',
             json_encode($vec),
@@ -852,7 +860,7 @@ function pdoom_run_and_persist_pipeline(PDO $db, array $config, array $options =
                 $eventId,
                 $idx + 1,
                 $modelUsed,
-                'v1.0',
+                'v1.1',
                 json_encode($run, JSON_UNESCAPED_UNICODE),
                 (int) $run['scores']['gov'],
                 (int) $run['scores']['zoo'],

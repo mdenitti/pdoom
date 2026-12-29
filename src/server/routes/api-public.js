@@ -1,5 +1,4 @@
 import express from "express";
-import { CALIBRATION_SUMMARY } from "../db/seed-data.js";
 import { hashToken } from "../../shared/risk-engine.js";
 import { getSchedulerStatus } from "../pipeline/scheduler.js";
 import { parseCookies } from "../services/admin-auth.js";
@@ -134,8 +133,7 @@ export function createPublicRouter({ db, searchService }) {
     res.json({
       ...state,
       voterStatus,
-      searchMode: searchService.getMode(),
-      calibration: CALIBRATION_SUMMARY
+      searchMode: searchService.getMode()
     });
   });
 
@@ -248,8 +246,7 @@ export function createPublicRouter({ db, searchService }) {
     `).all();
 
     res.json({
-      benchmarks,
-      calibration: CALIBRATION_SUMMARY
+      benchmarks
     });
   });
 

@@ -397,7 +397,6 @@ function pdoom_render_share_og_png(string $vote, ?string $nuance, array $state):
 function pdoom_handle_request(array $config, string $logicalPath, string $method): bool
 {
     $db = pdoom_open_db($config['dbPath']);
-    $consts = pdoom_constants();
     $cookiePath = $config['basePath'] !== '' ? $config['basePath'] : '/';
 
     try {
@@ -600,7 +599,6 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
             pdoom_json(array_merge($state, [
                 'voterStatus' => $voterStatus,
                 'searchMode' => 'hybrid-sqlite',
-                'calibration' => $consts['calibrationSummary'],
             ]));
         }
 
@@ -710,7 +708,6 @@ function pdoom_handle_request(array $config, string $logicalPath, string $method
             $benchmarks = $db->query('SELECT * FROM external_benchmarks ORDER BY id ASC')->fetchAll();
             pdoom_json([
                 'benchmarks' => $benchmarks,
-                'calibration' => $consts['calibrationSummary'],
             ]);
         }
 

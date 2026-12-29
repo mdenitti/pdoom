@@ -11,15 +11,6 @@ export async function renderMethodePage(mainEl, { appState }) {
   let destroyed = false;
   let liveDrivers = { ...CURRENT_DRIVERS };
   let benchmarks = [];
-  let calibration = {
-    totalItems: 180,
-    itemsPerTheme: 20,
-    humanRaters: 2,
-    cohensKappa: 0.78,
-    promptVersion: "v1.0",
-    targetAgreementPct: 86.7,
-    notes: "IJkset van 180 artikelen (20 per thema), dubbel menselijk gescoord voor validatie van LLM-promptversies."
-  };
 
   try {
     const [dash, benchRes] = await Promise.all([
@@ -27,9 +18,7 @@ export async function renderMethodePage(mainEl, { appState }) {
       fetchBenchmarks()
     ]);
     if (dash && dash.drivers) liveDrivers = dash.drivers;
-    if (dash && dash.calibration) calibration = dash.calibration;
     if (benchRes && Array.isArray(benchRes.benchmarks)) benchmarks = benchRes.benchmarks;
-    if (benchRes && benchRes.calibration) calibration = benchRes.calibration;
   } catch {
     // Fallback to shared baseline defaults if API is momentarily unavailable
   }
@@ -165,8 +154,8 @@ P_post(k) = P_post(niet_doom) * (N_0 * P_model(k) + m_k) / (M_0 + m_tot)
         </div>
       </div>
 
-      <!-- 5-tier bronweging + 180-item IJkset -->
-      <div class="two-col" style="margin-top:20px;">
+      <!-- 5-tier bronweging -->
+      <div style="margin-top:20px;">
         <div class="white-card">
           <div class="section-eyebrow">Audit · Sectie 4.3</div>
           <h3 class="display" style="font-size:24px; margin:4px 0 8px;">Vaste 5-tier bronweging</h3>
@@ -195,32 +184,6 @@ P_post(k) = P_post(niet_doom) * (N_0 * P_model(k) + m_k) / (M_0 + m_tot)
               }).join("")}
             </tbody>
           </table>
-          </div>
-        </div>
-
-        <div class="white-card">
-          <div class="section-eyebrow">Kwaliteitsborging · Sectie 9</div>
-          <h3 class="display" style="font-size:24px; margin:4px 0 8px;">180-artikel IJkset &amp; Kalibratie</h3>
-          <p style="font-size:14px; color:var(--color-basic-5); margin:0 0 14px;">
-            ${escapeHtml(calibration.notes)}
-          </p>
-          <div class="cal-metric-grid">
-            <div class="gray-card" style="padding:14px;">
-              <div style="font-size:12px; color:var(--color-basic-5);">Totaal ijk-items</div>
-              <div class="display cal-metric-val">${calibration.totalItems} (${calibration.itemsPerTheme}/thema)</div>
-            </div>
-            <div class="gray-card" style="padding:14px;">
-              <div style="font-size:12px; color:var(--color-basic-5);">Inter-rater Cohen's kappa</div>
-              <div class="display cal-metric-val" style="color:var(--color-green);">${Number(calibration.cohensKappa).toFixed(2)}</div>
-            </div>
-            <div class="gray-card" style="padding:14px;">
-              <div style="font-size:12px; color:var(--color-basic-5);">Promptversie</div>
-              <div class="display cal-metric-val">${escapeHtml(calibration.promptVersion)}</div>
-            </div>
-            <div class="gray-card" style="padding:14px;">
-              <div style="font-size:12px; color:var(--color-basic-5);">Doel-overeenstemming</div>
-              <div class="display cal-metric-val">${Number(calibration.targetAgreementPct).toFixed(1)}%</div>
-            </div>
           </div>
         </div>
       </div>

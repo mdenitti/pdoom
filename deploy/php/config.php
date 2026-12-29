@@ -154,14 +154,5 @@ function pdoom_constants(): array
             'newsletter_blog' => 'Nieuwsbrief / Blog',
             'social_media' => 'Sociale media',
         ],
-        'calibrationSummary' => [
-            'totalItems' => 180,
-            'itemsPerTheme' => 20,
-            'humanRaters' => 2,
-            'cohensKappa' => 0.78,
-            'promptVersion' => 'v1.0',
-            'targetAgreementPct' => 86.7,
-            'notes' => 'IJkset van 180 artikelen (20 per thema), dubbel menselijk gescoord voor validatie van LLM-promptversies.',
-        ],
     ];
 }
