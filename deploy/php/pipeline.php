@@ -174,86 +174,143 @@ function pdoom_http_post_json_multi(array $requests, int $timeoutSec = 25): arra
     return $out;
 }
 
-function pdoom_fetch_live_articles(int $limit = 6, string $themeQuery = ''): array
+/**
+ * Gaat deze tekst over risico's, veiligheid of regulering van AI?
+ * Bewust op volledige uitdrukkingen: een los woord zoals "misalignment" komt ook in papers over peer review voor.
+ */
+function pdoom_is_ai_risk_text(string $text): bool
 {
-    $q = $themeQuery !== '' ? $themeQuery : 'AI safety OR frontier AI OR AI governance';
-    $out = [];
+    $ai = '(?:\bAI\b|artificial intelligence|\bA\.I\.|\bLLMs?\b|language models?|\bAGI\b|superintelligen\w*|frontier models?)';
+    $risk = '(?:safety|existential|catastroph\w*|loss of control|shutdown\w*|scheming|sandbagging|decepti\w*|misalign\w*|alignment'
+        . '|power.seeking|reward hacking|self.improv\w*|red.team\w*|jailbreak\w*|bioweapon\w*|cyberattack\w*|governance|regulat\w*|\bbill\b|treaty|audits?|disempower\w*|takeover)';
+    return preg_match('/' . $ai . '/iu', $text) === 1 && preg_match('/' . $risk . '/iu', $text) === 1;
+}
 
-    // 1. Hacker News Algolia JSON API (fast, reliable)
-    $hnUrl = 'https://hn.algolia.com/api/v1/search_by_date?query=' . urlencode($q) . '&tags=story&hitsPerPage=' . $limit;
-    $hnBody = pdoom_http_get($hnUrl, 6);
-    if ($hnBody !== null) {
-        $hn = json_decode($hnBody, true);
-        foreach ($hn['hits'] ?? [] as $hit) {
-            $link = (string) ($hit['url'] ?: ('https://news.ycombinator.com/item?id=' . ($hit['objectID'] ?? '')));
-            $title = trim((string) ($hit['title'] ?? ''));
-            if ($title === '' || $link === '') {
+function pdoom_is_recent(string $iso, int $days = 7): bool
+{
+    $ts = strtotime($iso);
+    return $ts !== false && $ts >= time() - $days * 86400;
+}
+
+/** @return list<array> */
+function pdoom_fetch_google_news(string $q, int $max): array
+{
+    $url = 'https://news.google.com/rss/search?q=' . urlencode($q . ' when:3d') . '&hl=en-US&gl=US&ceid=US:en';
+    $body = pdoom_http_get($url, 8);
+    $xml = $body !== null ? @simplexml_load_string($body) : false;
+    $out = [];
+    if ($xml && isset($xml->channel->item)) {
+        foreach ($xml->channel->item as $item) {
+            if (count($out) >= $max) {
+                break;
+            }
+            $title = trim((string) $item->title);
+            $link = trim((string) $item->link);
+            if ($title === '' || $link === '' || !pdoom_is_ai_risk_text($title)) {
                 continue;
             }
             $out[] = [
                 'title' => $title,
                 'url' => $link,
-                'publisher' => 'Hacker News',
-                'source_category' => pdoom_infer_source_category($link, 'social_media'),
-                'published_at' => (string) ($hit['created_at'] ?? gmdate('c')),
-                'summary' => mb_substr(pdoom_plain_text((string) ($hit['story_text'] ?? $title)), 0, 320, 'UTF-8'),
+                'publisher' => trim((string) ($item->source ?: 'Google News')),
+                'source_category' => pdoom_infer_source_category($link, 'quality_press'),
+                'published_at' => gmdate('c', strtotime((string) $item->pubDate) ?: time()),
+                'summary' => mb_substr(pdoom_plain_text((string) ($item->description ?: $title)), 0, 320, 'UTF-8'),
             ];
         }
     }
+    return $out;
+}
 
-    // 2. arXiv Atom API
-    $arxivUrl = 'https://export.arxiv.org/api/query?search_query=cat:cs.AI+OR+cat:cs.CY&sortBy=submittedDate&sortOrder=descending&max_results=' . min(5, $limit);
-    $arxivXml = pdoom_http_get($arxivUrl, 7);
-    if ($arxivXml !== null) {
-        $xml = @simplexml_load_string($arxivXml);
-        if ($xml && isset($xml->entry)) {
-            foreach ($xml->entry as $entry) {
-                $title = trim(preg_replace('/\s+/', ' ', (string) $entry->title) ?? '');
-                $link = trim((string) $entry->id);
-                $summary = trim(preg_replace('/\s+/', ' ', (string) $entry->summary) ?? '');
-                if ($title !== '' && $link !== '') {
-                    $out[] = [
-                        'title' => $title,
-                        'url' => $link,
-                        'publisher' => 'arXiv',
-                        'source_category' => 'research',
-                        'published_at' => (string) ($entry->published ?: gmdate('c')),
-                        'summary' => mb_substr($summary, 0, 320, 'UTF-8'),
-                    ];
-                }
+/** Recente papers die in titel of abstract over AI-veiligheid gaan. @return list<array> */
+function pdoom_fetch_arxiv(int $max): array
+{
+    $topics = ['AI safety', 'AI alignment', 'existential risk', 'loss of control', 'deceptive alignment', 'AI governance', 'catastrophic risk'];
+    $q = '(cat:cs.AI OR cat:cs.CY OR cat:cs.LG OR cat:cs.CL) AND ('
+        . implode(' OR ', array_map(static fn($t) => 'abs:"' . $t . '"', $topics)) . ')';
+    $url = 'https://export.arxiv.org/api/query?search_query=' . urlencode($q)
+        . '&sortBy=submittedDate&sortOrder=descending&max_results=' . ($max * 4);
+    $body = pdoom_http_get($url, 12);
+    $xml = $body !== null ? @simplexml_load_string($body) : false;
+    $out = [];
+    if ($xml && isset($xml->entry)) {
+        foreach ($xml->entry as $entry) {
+            if (count($out) >= $max) {
+                break;
             }
+            $title = trim(preg_replace('/\s+/', ' ', (string) $entry->title) ?? '');
+            $link = trim((string) $entry->id);
+            // Enkel op de titel: het abstract noemt AI-veiligheid vaak maar zijdelings
+            if ($title === '' || $link === '' || !pdoom_is_ai_risk_text($title) || !pdoom_is_recent((string) $entry->published)) {
+                continue;
+            }
+            $out[] = [
+                'title' => $title,
+                'url' => $link,
+                'publisher' => 'arXiv',
+                'source_category' => 'research',
+                'published_at' => (string) ($entry->published ?: gmdate('c')),
+                'summary' => mb_substr(pdoom_plain_text((string) $entry->summary), 0, 320, 'UTF-8'),
+            ];
         }
     }
+    return $out;
+}
 
-    // 3. Google News RSS
-    $gnUrl = 'https://news.google.com/rss/search?q=' . urlencode($q) . '&hl=en-US&gl=US&ceid=US:en';
-    $gnXml = pdoom_http_get($gnUrl, 6);
-    if ($gnXml !== null) {
-        $xml = @simplexml_load_string($gnXml);
-        if ($xml && isset($xml->channel->item)) {
-            $count = 0;
-            foreach ($xml->channel->item as $item) {
-                if (++$count > $limit) {
-                    break;
-                }
-                $title = trim((string) $item->title);
-                $link = trim((string) $item->link);
-                $pub = trim((string) ($item->source ?: 'Google News'));
-                if ($title !== '' && $link !== '') {
-                    $out[] = [
-                        'title' => $title,
-                        'url' => $link,
-                        'publisher' => $pub,
-                        'source_category' => pdoom_infer_source_category($link, 'quality_press'),
-                        'published_at' => gmdate('c', strtotime((string) $item->pubDate) ?: time()),
-                        'summary' => mb_substr(pdoom_plain_text((string) ($item->description ?: $title)), 0, 320, 'UTF-8'),
-                    ];
-                }
-            }
+/** @return list<array> */
+function pdoom_fetch_hacker_news(string $q, int $max): array
+{
+    $url = 'https://hn.algolia.com/api/v1/search_by_date?query=' . urlencode($q) . '&tags=story&hitsPerPage=' . ($max * 5);
+    $body = pdoom_http_get($url, 6);
+    $hn = $body !== null ? json_decode($body, true) : null;
+    $out = [];
+    foreach ($hn['hits'] ?? [] as $hit) {
+        if (count($out) >= $max) {
+            break;
         }
+        $title = trim((string) ($hit['title'] ?? ''));
+        $link = (string) (($hit['url'] ?? '') ?: ('https://news.ycombinator.com/item?id=' . ($hit['objectID'] ?? '')));
+        if ($title === '' || !pdoom_is_ai_risk_text($title) || !pdoom_is_recent((string) ($hit['created_at'] ?? ''))) {
+            continue;
+        }
+        $out[] = [
+            'title' => $title,
+            'url' => $link,
+            'publisher' => 'Hacker News',
+            'source_category' => pdoom_infer_source_category($link, 'social_media'),
+            'published_at' => (string) ($hit['created_at'] ?? gmdate('c')),
+            'summary' => mb_substr(pdoom_plain_text((string) ($hit['story_text'] ?? $title)), 0, 320, 'UTF-8'),
+        ];
     }
+    return $out;
+}
 
-    return array_slice($out, 0, $limit * 2);
+/**
+ * Meng de bronnen: vier nieuwsberichten, een paper en een bericht van Hacker News per zes.
+ * Er komen er meer terug dan $limit, want gekende links vallen pas daarna weg.
+ *
+ * @return list<array>
+ */
+function pdoom_fetch_live_articles(int $limit = 6, string $themeQuery = ''): array
+{
+    $newsQuery = $themeQuery !== ''
+        ? $themeQuery
+        : '"AI safety" OR "AI risk" OR "AI alignment" OR "superintelligence" OR "AI regulation"';
+    $news = pdoom_fetch_google_news($newsQuery, $limit * 4);
+    $papers = pdoom_fetch_arxiv($limit);
+    $hn = pdoom_fetch_hacker_news($themeQuery !== '' ? $themeQuery : '"AI safety"', $limit);
+
+    return pdoom_mix_sources($news, $papers, $hn);
+}
+
+/** @return list<array> */
+function pdoom_mix_sources(array $news, array $papers, array $hn): array
+{
+    $out = [];
+    while ($news || $papers || $hn) {
+        array_push($out, ...array_splice($news, 0, 2), ...array_splice($papers, 0, 1), ...array_splice($news, 0, 2), ...array_splice($hn, 0, 1));
+    }
+    return $out;
 }
 
 function pdoom_detect_theme_from_text(string $text): string
