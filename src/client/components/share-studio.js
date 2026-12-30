@@ -1,4 +1,4 @@
-import { MODEL } from "../../shared/risk-engine.js";
+import { t50CalendarYear } from "../../shared/risk-engine.js";
 import { fullUrl } from "../base-path.js";
 import { escapeHtml, showToast } from "./layout.js";
 
@@ -289,7 +289,7 @@ export function renderVotedCardCanvas(payload, targetCanvas = null) {
 
   ctx.fillStyle = "#FDE68A";
   ctx.font = '700 18px "IBM Plex Mono", monospace';
-  ctx.fillText(`Mediaan: ca. ${Math.round(MODEL.baseYear + payload.bayes.t50)}`, rightX + 26, midY + 144, rightW - 52);
+  ctx.fillText(`Mediaan: ca. ${t50CalendarYear(payload.bayes.t50)}`, rightX + 26, midY + 144, rightW - 52);
 
   ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
   ctx.font = '400 16px "Lato", sans-serif';

@@ -1,5 +1,5 @@
 import { THEMES } from "../../shared/schema.js";
-import { MODEL } from "../../shared/risk-engine.js";
+import { MODEL, t50CalendarYear } from "../../shared/risk-engine.js";
 import { fullUrl, withBase } from "../base-path.js";
 import {
   fetchDashboard,
@@ -169,7 +169,7 @@ export async function renderKlasbordPage(mainEl, { params, navigate, appState })
               <div class="kb-score-col-center">
                 <div style="font-size:12px; color:var(--color-tertiary); font-weight:700; text-transform:uppercase;">PUBLIEKE KLOK T50</div>
                 <div class="display kb-score-t50" style="color:#FFFFFF;">${bayes.t50.toFixed(1)} JAAR</div>
-                <div class="mono" style="font-size:13px; color:var(--color-tertiary);">Totaal n = ${total} · ca. ${Math.round(MODEL.baseYear + bayes.t50)}</div>
+                <div class="mono" style="font-size:13px; color:var(--color-tertiary);">Totaal n = ${total} · ca. ${t50CalendarYear(bayes.t50)}</div>
               </div>
               <div class="kb-score-col-right">
                 <div style="font-size:12px; color:#6EE7B7; font-weight:900; text-transform:uppercase;">NEE, WE OVERLEVEN</div>

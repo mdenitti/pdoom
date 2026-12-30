@@ -1,3 +1,4 @@
+import { t50TargetMs } from "../../shared/risk-engine.js";
 import { withBase } from "../base-path.js";
 import { track } from "../analytics.js";
 import { SYNTRAPXL_COURSE_URL } from "../data/team.js";
@@ -6,7 +7,6 @@ import { escapeHtml, showToast } from "../components/layout.js";
 import { buildSharePayload, renderShareBoxHtml, bindShareBoxEvents } from "../components/share-studio.js";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const MS_PER_YEAR = 365.2425 * MS_PER_DAY;
 
 const DUTCH_MONTHS_UPPER = [
   "JANUARI",
@@ -55,8 +55,7 @@ function fmtTodayDutch(date = new Date()) {
 
 function computeTargetTimestamp(t50Years, now = new Date()) {
   const safeYears = Math.max(0.1, Number(t50Years) || 5);
-  const dayStartMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime();
-  return dayStartMs + safeYears * MS_PER_YEAR;
+  return t50TargetMs(safeYears, now);
 }
 
 function formatTargetDateParts(targetMs) {

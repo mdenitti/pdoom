@@ -1,5 +1,5 @@
 import { THEMES, SOURCE_LABELS } from "../../shared/schema.js";
-import { computeCox, CURRENT_DRIVERS } from "../../shared/risk-engine.js";
+import { computeCox, CURRENT_DRIVERS, t50CalendarYear } from "../../shared/risk-engine.js";
 import { withBase } from "../base-path.js";
 import { isDesktop3dViewport, syncShellChromeForRoute } from "../components/layout.js";
 import { NEURAL_LINKS } from "../three/motorkap-constants.js";
@@ -935,7 +935,7 @@ function renderMobileMotorkapFallback(containerEl, { go, currentMode, currentGro
       <div class="white-card" style="margin-top:18px;" data-role="mk-mob-telemetry">
         <div class="section-eyebrow">Actuele Modelstand (${currentMode === "bayes" ? "Nieuws + Stem van het Volk" : "Nieuwsmodel"})</div>
         <h2 class="display" style="font-size:28px; margin:4px 0 12px;" data-role="mk-mob-t50">
-          T50 ${fallbackCox.t50.toFixed(2)} jaar · ca. ${Math.round(2026 + fallbackCox.t50)}
+          T50 ${fallbackCox.t50.toFixed(2)} jaar · ca. ${t50CalendarYear(fallbackCox.t50)}
         </h2>
         <div class="sim-result-grid" data-role="mk-mob-drivers">
           <div class="gray-card" style="padding:12px 14px;">
@@ -976,7 +976,7 @@ function renderMobileMotorkapFallback(containerEl, { go, currentMode, currentGro
       const t50El = containerEl.querySelector('[data-role="mk-mob-t50"]');
       const drvEl = containerEl.querySelector('[data-role="mk-mob-drivers"]');
       if (t50El && Number.isFinite(active.t50)) {
-        t50El.textContent = `T50 ${active.t50.toFixed(2)} jaar · ca. ${Math.round(2026 + active.t50)}`;
+        t50El.textContent = `T50 ${active.t50.toFixed(2)} jaar · ca. ${t50CalendarYear(active.t50)}`;
       }
       if (drvEl) {
         drvEl.innerHTML = `
@@ -1137,7 +1137,7 @@ export async function renderMotorkapPage(
             <span data-role="gov-badge-text">${escapeHtml(fallbackCox.govLevel.shortLabel)}</span>
           </div>
           <div class="mk-t50-head">
-            <div class="mk-t50-line" data-role="t50-line">T50 ${fallbackCox.t50.toFixed(2)}j · ca. ${Math.round(2026 + fallbackCox.t50)}</div>
+            <div class="mk-t50-line" data-role="t50-line">T50 ${fallbackCox.t50.toFixed(2)}j · ca. ${t50CalendarYear(fallbackCox.t50)}</div>
             <button type="button" class="mk-t50-toggle" data-role="t50-toggle" aria-expanded="false">? Wat is T50?</button>
           </div>
           <div class="mk-lambda-line" data-role="lambda-line">50% kans op regieverlies binnen ${fallbackCox.t50.toFixed(2)}j · Lambda = ${fallbackCox.lambdaTotal.toFixed(4)}/j</div>
@@ -1355,7 +1355,7 @@ export async function renderMotorkapPage(
       }
     }
     if (t50Line) {
-      t50Line.textContent = `T50 ${t50.toFixed(2)}j · ca. ${Math.round(2026 + t50)}`;
+      t50Line.textContent = `T50 ${t50.toFixed(2)}j · ca. ${t50CalendarYear(t50)}`;
     }
     if (lambdaLine) {
       lambdaLine.textContent = `50% kans op regieverlies binnen ${t50.toFixed(2)}j · Lambda = ${lam.toFixed(4)}/j`;

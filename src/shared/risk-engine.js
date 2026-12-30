@@ -17,6 +17,21 @@ export const MODEL = Object.freeze({
   burstMaxPerHour: 60
 });
 
+export const MS_PER_YEAR = 365.2425 * 24 * 60 * 60 * 1000;
+
+/**
+ * Tijdstip waarop de T50 valt, geteld vanaf het begin van vandaag.
+ * Eén berekening voor de klok op de homepage en voor elk jaartal op de andere pagina's.
+ */
+export function t50TargetMs(t50Years, now = new Date()) {
+  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  return dayStart + Number(t50Years) * MS_PER_YEAR;
+}
+
+export function t50CalendarYear(t50Years, now = new Date()) {
+  return new Date(t50TargetMs(t50Years, now)).getFullYear();
+}
+
 export const CURRENT_DRIVERS = Object.freeze({
   gov: 0.2,
   zoo: 0.5,

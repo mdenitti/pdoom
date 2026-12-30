@@ -1,5 +1,5 @@
 import { THEMES } from "../../shared/schema.js";
-import { MODEL } from "../../shared/risk-engine.js";
+import { MODEL, t50CalendarYear } from "../../shared/risk-engine.js";
 import { withBase } from "../base-path.js";
 import {
   fetchDashboard,
@@ -149,7 +149,7 @@ export async function renderStemPage(mainEl, { params, navigate, appState }) {
             <div style="font-weight:900; color:var(--color-green);">${escapeHtml(lastImpactMsg || `Bedankt, jouw stem (${voteRec.vote.toUpperCase()}) telt mee!`)}</div>
             <div style="font-size:13.5px; color:var(--color-basic-2); margin-top:4px;">
               Gecombineerde p(doom): <strong class="mono">${fmtPct(bayes.probs.doom)}</strong> (nieuwsmodel: ${fmtPct(cox.probs.doom)}) ·
-              Publieke T50-klok: <strong class="mono">${bayes.t50.toFixed(1)} jaar</strong> (ca. ${Math.round(MODEL.baseYear + bayes.t50)}).
+              Publieke T50-klok: <strong class="mono">${bayes.t50.toFixed(1)} jaar</strong> (ca. ${t50CalendarYear(bayes.t50)}).
               <div style="margin-top:4px; font-size:12.5px; color:var(--color-basic-5);">${editText}</div>
             </div>
             <div id="stemShareMount">${renderShareBoxHtml(sharePayload, { variant: "light" })}</div>

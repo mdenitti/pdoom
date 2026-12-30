@@ -1,5 +1,5 @@
 import { THEMES, SOURCE_LABELS } from "../../shared/schema.js";
-import { MODEL, computeBayes } from "../../shared/risk-engine.js";
+import { MODEL, computeBayes, t50CalendarYear } from "../../shared/risk-engine.js";
 import { withBase } from "../base-path.js";
 import { track } from "../analytics.js";
 import { fetchDashboard, fetchEvents, castPublicVote, subscribeVoteStream } from "../api.js";
@@ -262,7 +262,7 @@ export async function renderCijfersPage(mainEl, { navigate, appState, query }) {
             <div class="clock-row">
               <div class="clock-big">${active.t50.toFixed(1)} JAAR</div>
               <div class="clock-sub">
-                T50 = mediaan kantelpunt (50% kans op regieverlies voor <strong style="color:#FFFFFF;" class="mono">ca. ${Math.round(MODEL.baseYear + active.t50)}</strong>)<br />
+                T50 = mediaan kantelpunt (50% kans op regieverlies voor <strong style="color:#FFFFFF;" class="mono">ca. ${t50CalendarYear(active.t50)}</strong>)<br />
                 90%-tijdvenster: <span class="mono">${active.t05.toFixed(1)}j - ${Math.round(active.t95)}j</span> &middot;
                 <span class="mono">5j p(doom): ${fmtPct(active.p5Doom)} · 5j p(zoo): ${fmtPct(active.p5Zoo)}</span>
               </div>
