@@ -307,7 +307,7 @@ function pdoom_hybrid_search(PDO $db, array $filters = []): array
     $limit = $limitRaw > 0 ? min(200, $limitRaw) : 60;
 
     $consts = pdoom_constants();
-    $conditions = [];
+    $conditions = ["e.status != 'archived'"];
     $params = [];
 
     if ($theme !== '' && $theme !== 'all') {
