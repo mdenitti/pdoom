@@ -241,7 +241,7 @@ function pdoom_build_sitemap_entries(PDO $db, array $config): array
     $evStmt = $db->query("
         SELECT slug, COALESCE(NULLIF(fetched_at, ''), occurred_at) AS lastmod
         FROM events
-        WHERE status != 'rejected'
+        WHERE status NOT IN ('rejected', 'archived')
         ORDER BY occurred_at DESC, id DESC
     ");
     foreach ($evStmt->fetchAll() as $row) {
